@@ -343,7 +343,8 @@ class Angle implements Comparable<Angle> {
 
 class Efficiency implements Comparable<Efficiency> {
   final double _kml;
-  static const double _mpgToKml = 0.42514370743027;
+  static const double _mpgToKml = 0.425143707430272;
+  static const double _mpgImpToKml = 0.3540061899346471;
 
   Efficiency._(this._kml) {
     if (_kml <= 0 || _kml.isNaN || _kml.isInfinite) {
@@ -363,10 +364,14 @@ class Efficiency implements Comparable<Efficiency> {
   }
 
   Efficiency.fromMpg(double v) : this._(v * _mpgToKml);
+  Efficiency.fromMpgUs(double v) : this._(v * _mpgToKml);
+  Efficiency.fromMpgImp(double v) : this._(v * _mpgImpToKml);
 
   double get toKml => _kml;
   double get toL100km => 100.0 / _kml;
   double get toMpg => _kml / _mpgToKml;
+  double get toMpgUs => _kml / _mpgToKml;
+  double get toMpgImp => _kml / _mpgImpToKml;
 
   @override
   int compareTo(Efficiency other) => _kml.compareTo(other._kml);

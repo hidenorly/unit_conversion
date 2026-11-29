@@ -111,6 +111,10 @@ Object construct(Map<String, dynamic> spec) {
       return Efficiency.fromL100km(v);
     case ('Efficiency', 'mpg'):
       return Efficiency.fromMpg(v);
+    case ('Efficiency', 'mpg_us'):
+      return Efficiency.fromMpgUs(v);
+    case ('Efficiency', 'mpg_imp'):
+      return Efficiency.fromMpgImp(v);
     case ('EvEfficiency', 'km_per_kwh'):
       return EvEfficiency.fromKmkWh(v);
     case ('EvEfficiency', 'wh_per_km'):
@@ -202,6 +206,10 @@ double readVal(Object o, String quantity, String unit) {
       return (o as Efficiency).toL100km;
     case ('Efficiency', 'mpg'):
       return (o as Efficiency).toMpg;
+    case ('Efficiency', 'mpg_us'):
+      return (o as Efficiency).toMpgUs;
+    case ('Efficiency', 'mpg_imp'):
+      return (o as Efficiency).toMpgImp;
     case ('EvEfficiency', 'km_per_kwh'):
       return (o as EvEfficiency).toKmkWh;
     case ('EvEfficiency', 'wh_per_km'):
