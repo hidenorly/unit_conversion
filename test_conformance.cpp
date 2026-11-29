@@ -105,6 +105,8 @@ static AnyQty construct(const std::string& q, const std::string& u, double v) {
         if (u == "kml") return Efficiency::fromKml(v);
         if (u == "l100km") return Efficiency::fromL100km(v);
         if (u == "mpg") return Efficiency::fromMpg(v);
+        if (u == "mpg_us") return Efficiency::fromMpgUs(v);
+        if (u == "mpg_imp") return Efficiency::fromMpgImp(v);
     } else if (q == "EvEfficiency") {
         if (u == "km_per_kwh") return EvEfficiency::fromKmkWh(v);
         if (u == "wh_per_km") return EvEfficiency::fromWhkm(v);
@@ -186,6 +188,8 @@ static double readOne(const Efficiency& x, const std::string& u) {
     if (u == "kml") return x.toKml();
     if (u == "l100km") return x.toL100km();
     if (u == "mpg") return x.toMpg();
+    if (u == "mpg_us") return x.toMpgUs();
+    if (u == "mpg_imp") return x.toMpgImp();
     throw std::runtime_error("bad Efficiency unit " + u);
 }
 static double readOne(const EvEfficiency& x, const std::string& u) {

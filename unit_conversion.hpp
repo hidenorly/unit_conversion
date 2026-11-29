@@ -347,6 +347,7 @@ class Efficiency {
 private:
     double m_kml;
     static constexpr double MPG_TO_KML = 0.425143707430272;
+    static constexpr double MPG_IMP_TO_KML = 0.3540061899346471;
 
     explicit Efficiency(double kml) : m_kml(kml) {
         if( !std::isfinite(kml) || m_kml <= 0.0 ){
@@ -363,10 +364,14 @@ public:
         return Efficiency(100.0 / v);
     }
     static Efficiency fromMpg(double v) { return Efficiency(v * MPG_TO_KML); }
+    static Efficiency fromMpgUs(double v) { return fromMpg(v); }
+    static Efficiency fromMpgImp(double v) { return Efficiency(v * MPG_IMP_TO_KML); }
 
     constexpr double toKml() const noexcept { return m_kml; }
     constexpr double toL100km() const noexcept { return 100.0 / m_kml; }
     constexpr double toMpg() const noexcept { return m_kml / MPG_TO_KML; }
+    constexpr double toMpgUs() const noexcept { return toMpg(); }
+    constexpr double toMpgImp() const noexcept { return m_kml / MPG_IMP_TO_KML; }
 
     bool operator==(const Efficiency& other) const noexcept { return m_kml == other.m_kml; }
     bool operator!=(const Efficiency& other) const noexcept { return m_kml != other.m_kml; }
