@@ -114,6 +114,8 @@ fn construct(spec: &Value) -> Qty {
         ("Efficiency", "kml") => Qty::Efficiency(Efficiency::from_kml(v)),
         ("Efficiency", "l100km") => Qty::Efficiency(Efficiency::from_l100km(v)),
         ("Efficiency", "mpg") => Qty::Efficiency(Efficiency::from_mpg(v)),
+        ("Efficiency", "mpg_us") => Qty::Efficiency(Efficiency::from_mpg_us(v)),
+        ("Efficiency", "mpg_imp") => Qty::Efficiency(Efficiency::from_mpg_imp(v)),
         ("EvEfficiency", "km_per_kwh") => Qty::EvEfficiency(EvEfficiency::from_km_per_kwh(v)),
         ("EvEfficiency", "wh_per_km") => Qty::EvEfficiency(EvEfficiency::from_wh_per_km(v)),
         ("EvEfficiency", "kwh_per_100km") => {
@@ -166,6 +168,8 @@ fn read(q: &Qty, unit: &str) -> f64 {
         (Qty::Efficiency(x), "kml") => x.to_kml(),
         (Qty::Efficiency(x), "l100km") => x.to_l100km(),
         (Qty::Efficiency(x), "mpg") => x.to_mpg(),
+        (Qty::Efficiency(x), "mpg_us") => x.to_mpg_us(),
+        (Qty::Efficiency(x), "mpg_imp") => x.to_mpg_imp(),
         (Qty::EvEfficiency(x), "km_per_kwh") => x.to_km_per_kwh(),
         (Qty::EvEfficiency(x), "wh_per_km") => x.to_wh_per_km(),
         (Qty::EvEfficiency(x), "kwh_per_100km") => x.to_kwh_per_100km(),
