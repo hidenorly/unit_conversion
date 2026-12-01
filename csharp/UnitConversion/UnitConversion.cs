@@ -541,6 +541,7 @@ namespace UnitConversion
     {
         private readonly double m_kml;
         private const double MpgToKml = 0.425143707430272;
+        private const double MpgImpToKml = 0.3540061899346471;
 
         private Efficiency(double kml)
         {
@@ -557,10 +558,14 @@ namespace UnitConversion
             return new Efficiency(100.0 / v);
         }
         public static Efficiency FromMpg(double v) => new Efficiency(v * MpgToKml);
+        public static Efficiency FromMpgUs(double v) => FromMpg(v);
+        public static Efficiency FromMpgImp(double v) => new Efficiency(v * MpgImpToKml);
 
         public double ToKml() => m_kml;
         public double ToL100km() => 100.0 / m_kml;
         public double ToMpg() => m_kml / MpgToKml;
+        public double ToMpgUs() => ToMpg();
+        public double ToMpgImp() => m_kml / MpgImpToKml;
 
         public override string ToString() => $"{ToKml()} km/L";
 
