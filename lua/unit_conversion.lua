@@ -396,9 +396,13 @@ function M.Efficiency.fromL100km(v)
 end
 
 function M.Efficiency.fromMpg(v) return M.Efficiency.fromKml(v * 0.425143707430272) end
+function M.Efficiency.fromMpgUs(v) return M.Efficiency.fromMpg(v) end
+function M.Efficiency.fromMpgImp(v) return M.Efficiency.fromKml(v * 0.3540061899346471) end
 function M.Efficiency:toKml() return self.val end
 function M.Efficiency:toL100km() return 100.0 / self.val end
 function M.Efficiency:toMpg() return self.val / 0.425143707430272 end
+function M.Efficiency:toMpgUs() return self:toMpg() end
+function M.Efficiency:toMpgImp() return self.val / 0.3540061899346471 end
 M.Efficiency.__div = function(a, b)
     local meta_a = getmetatable(a)
     local meta_b = getmetatable(b)
