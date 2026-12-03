@@ -838,6 +838,7 @@ class Efficiency
   include ScalarLeftMultiplication
 
   MPG_TO_KML = 0.425143707430272
+  MPG_IMP_TO_KML = 0.3540061899346471
 
   private_class_method :new
 
@@ -860,6 +861,14 @@ class Efficiency
     return new(v * MPG_TO_KML)
   end
 
+  def self.from_mpg_us(v)
+    return from_mpg(v)
+  end
+
+  def self.from_mpg_imp(v)
+    return new(v * MPG_IMP_TO_KML)
+  end
+
   def to_kml
     return @kml
   end
@@ -870,6 +879,14 @@ class Efficiency
 
   def to_mpg
     return @kml / MPG_TO_KML
+  end
+
+  def to_mpg_us
+    return to_mpg
+  end
+
+  def to_mpg_imp
+    return @kml / MPG_IMP_TO_KML
   end
 
   def <=>(other)

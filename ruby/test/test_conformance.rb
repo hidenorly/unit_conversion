@@ -88,6 +88,8 @@ DISPATCH = {
     'kml' => [->(v) { Efficiency.from_kml(v) }, ->(o) { o.to_kml }],
     'l100km' => [->(v) { Efficiency.from_l100km(v) }, ->(o) { o.to_l100km }],
     'mpg' => [->(v) { Efficiency.from_mpg(v) }, ->(o) { o.to_mpg }],
+    'mpg_us' => [->(v) { Efficiency.from_mpg_us(v) }, ->(o) { o.to_mpg_us }],
+    'mpg_imp' => [->(v) { Efficiency.from_mpg_imp(v) }, ->(o) { o.to_mpg_imp }],
   },
   'EvEfficiency' => {
     'km_per_kwh' => [->(v) { EvEfficiency.from_km_per_kwh(v) }, ->(o) { o.to_km_per_kwh }],
