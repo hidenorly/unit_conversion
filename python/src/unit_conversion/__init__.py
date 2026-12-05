@@ -811,6 +811,7 @@ class Angle:
 @total_ordering
 class Efficiency:
     _MPG_TO_KML = 0.425143707430272
+    _MPG_IMP_TO_KML = 0.3540061899346471
 
     def __init__(self, v: float):
         if v <= 0 or math.isnan(v) or math.isinf(v):
@@ -831,6 +832,14 @@ class Efficiency:
     def from_mpg(cls, v: float):
         return cls(v * cls._MPG_TO_KML)
 
+    @classmethod
+    def from_mpg_us(cls, v: float):
+        return cls.from_mpg(v)
+
+    @classmethod
+    def from_mpg_imp(cls, v: float):
+        return cls(v * cls._MPG_IMP_TO_KML)
+
     @property
     def to_kml(self):
         return self._kml
@@ -842,6 +851,14 @@ class Efficiency:
     @property
     def to_mpg(self):
         return self._kml / self._MPG_TO_KML
+
+    @property
+    def to_mpg_us(self):
+        return self.to_mpg
+
+    @property
+    def to_mpg_imp(self):
+        return self._kml / self._MPG_IMP_TO_KML
 
     def compare_to(self, other: 'Efficiency') -> int:
         if not isinstance(other, Efficiency):
