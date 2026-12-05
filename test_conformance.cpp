@@ -41,7 +41,7 @@ using json = nlohmann::json;
 
 using AnyQty = std::variant<Speed, Temperature, Mass, Distance, Pressure,
                             Power, Torque, Angle, Efficiency, EvEfficiency,
-                            Volume, Time, Acceleration, double>;
+                            Energy, Volume, Time, Acceleration, double>;
 
 static std::string findVectors() {
     if (const char* env = std::getenv("UNIT_CONVERSION_TEST_VECTORS")) {
@@ -112,6 +112,10 @@ static AnyQty construct(const std::string& q, const std::string& u, double v) {
         if (u == "wh_per_km") return EvEfficiency::fromWhkm(v);
         if (u == "kwh_per_100km") return EvEfficiency::fromKwh100km(v);
         if (u == "miles_per_kwh") return EvEfficiency::fromMpKwh(v);
+    } else if (q == "Energy") {
+        if (u == "joules") return Energy::fromJoules(v);
+        if (u == "wh") return Energy::fromWh(v);
+        if (u == "kwh") return Energy::fromKwh(v);
     } else if (q == "Volume") {
         if (u == "liters") return Volume::fromLiters(v);
         if (u == "ml") return Volume::fromMl(v);
@@ -199,6 +203,12 @@ static double readOne(const EvEfficiency& x, const std::string& u) {
     if (u == "miles_per_kwh") return x.toMpKwh();
     throw std::runtime_error("bad EvEfficiency unit " + u);
 }
+static double readOne(const Energy& x, const std::string& u) {
+    if (u == "joules") return x.toJoules();
+    if (u == "wh") return x.toWh();
+    if (u == "kwh") return x.toKwh();
+    throw std::runtime_error("bad Energy unit " + u);
+}
 static double readOne(const Volume& x, const std::string& u) {
     if (u == "liters") return x.toLiters();
     if (u == "ml") return x.toMl();
@@ -266,6 +276,18 @@ static AnyQty applyOp(const json& c) {
         if (auto a = std::get_if<Acceleration>(&lhs)) {
             if (auto b = std::get_if<Time>(&rhs)) return *a * *b;
         }
+        if (auto a = std::get_if<Power>(&lhs)) {
+            if (auto b = std::get_if<Time>(&rhs)) return *a * *b;
+        }
+        if (auto a = std::get_if<Time>(&lhs)) {
+            if (auto b = std::get_if<Power>(&rhs)) return *a * *b;
+        }
+        if (auto a = std::get_if<Energy>(&lhs)) {
+            if (auto b = std::get_if<EvEfficiency>(&rhs)) return *a * *b;
+        }
+        if (auto a = std::get_if<EvEfficiency>(&lhs)) {
+            if (auto b = std::get_if<Energy>(&rhs)) return *a * *b;
+        }
         throw std::runtime_error("unsupported mul combination");
     }
     if (op == "div") {
@@ -273,6 +295,13 @@ static AnyQty applyOp(const json& c) {
             if (auto b = std::get_if<Time>(&rhs)) return *a / *b;
             if (auto b = std::get_if<Speed>(&rhs)) return *a / *b;
             if (auto b = std::get_if<Distance>(&rhs)) return *a / *b;
+            if (auto b = std::get_if<EvEfficiency>(&rhs)) return *a / *b;
+            if (auto b = std::get_if<Energy>(&rhs)) return *a / *b;
+        }
+        if (auto a = std::get_if<Energy>(&lhs)) {
+            if (auto b = std::get_if<Power>(&rhs)) return *a / *b;
+            if (auto b = std::get_if<Time>(&rhs)) return *a / *b;
+            if (auto b = std::get_if<Energy>(&rhs)) return *a / *b;
         }
         if (auto a = std::get_if<Speed>(&lhs)) {
             if (auto b = std::get_if<Time>(&rhs)) return *a / *b;

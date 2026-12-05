@@ -17,6 +17,8 @@
 #ifndef UNIT_CONVERSION_HPP
 #define UNIT_CONVERSION_HPP
 
+#define UNIT_CONVERSION_VERSION "1.0.0"
+
 #include <cmath>
 #include <stdexcept>
 #include <limits>
@@ -431,6 +433,43 @@ public:
 };
 
 
+class Energy {
+private:
+    double m_joules;
+    static constexpr double WH_TO_JOULES = 3600.0;
+    static constexpr double KWH_TO_JOULES = 3600000.0;
+
+    explicit Energy(double joules) : m_joules(joules) {
+        if (!std::isfinite(joules)) {
+            throw std::invalid_argument("Energy must be finite");
+        }
+        if (joules < 0.0) {
+            throw std::invalid_argument("Energy must be non-negative");
+        }
+    }
+
+public:
+    static Energy fromJoules(double v) { return Energy(v); }
+    static Energy fromWh(double v) { return Energy(v * WH_TO_JOULES); }
+    static Energy fromKwh(double v) { return Energy(v * KWH_TO_JOULES); }
+
+    constexpr double toJoules() const noexcept { return m_joules; }
+    constexpr double toWh() const noexcept { return m_joules / WH_TO_JOULES; }
+    constexpr double toKwh() const noexcept { return m_joules / KWH_TO_JOULES; }
+
+    bool operator==(const Energy& other) const noexcept { return m_joules == other.m_joules; }
+    bool operator!=(const Energy& other) const noexcept { return m_joules != other.m_joules; }
+    bool operator<(const Energy& other) const noexcept { return m_joules < other.m_joules; }
+    bool operator<=(const Energy& other) const noexcept { return m_joules <= other.m_joules; }
+    bool operator>(const Energy& other) const noexcept { return m_joules > other.m_joules; }
+    bool operator>=(const Energy& other) const noexcept { return m_joules >= other.m_joules; }
+
+    friend std::ostream& operator<<(std::ostream& os, const Energy& e) {
+        return os << e.m_joules << " J";
+    }
+};
+
+
 class Volume {
 private:
     double m_liters;
@@ -572,6 +611,47 @@ inline Time operator/(const Distance& d, const Speed& s) {
     if (s.toMs() == 0.0) throw std::invalid_argument("Speed cannot be zero");
     return Time::fromSeconds(d.toMeters() / s.toMs());
 }
+// Power * Time = Energy
+inline Energy operator*(const Power& p, const Time& t) {
+    return Energy::fromJoules(p.toKw() * 1000.0 * t.toSeconds());
+}
+
+inline Energy operator*(const Time& t, const Power& p) {
+    return p * t;
+}
+
+// Energy / Power = Time
+inline Time operator/(const Energy& e, const Power& p) {
+    if (p.toKw() == 0.0) throw std::invalid_argument("Power cannot be zero");
+    return Time::fromSeconds(e.toJoules() / (p.toKw() * 1000.0));
+}
+
+// Energy / Time = Power
+inline Power operator/(const Energy& e, const Time& t) {
+    if (t.toSeconds() == 0.0) throw std::invalid_argument("Time cannot be zero");
+    return Power::fromKw(e.toJoules() / t.toSeconds() / 1000.0);
+}
+
+// Energy * EvEfficiency = Distance
+inline Distance operator*(const Energy& e, const EvEfficiency& ev) {
+    return Distance::fromMeters(e.toKwh() * ev.toKmkWh() * 1000.0);
+}
+
+inline Distance operator*(const EvEfficiency& ev, const Energy& e) {
+    return e * ev;
+}
+
+// Distance / EvEfficiency = Energy
+inline Energy operator/(const Distance& d, const EvEfficiency& ev) {
+    return Energy::fromJoules(d.toKm() / ev.toKmkWh() * 3600000.0);
+}
+
+// Distance / Energy = EvEfficiency
+inline EvEfficiency operator/(const Distance& d, const Energy& e) {
+    if (e.toJoules() == 0.0) throw std::invalid_argument("Energy cannot be zero");
+    return EvEfficiency::fromKmkWh(d.toKm() / e.toKwh());
+}
+
 
 // --- Ratio (same dimension division -> scalar) ---
 
@@ -635,6 +715,11 @@ inline double operator/(const Volume& a, const Volume& b) {
     return a.toLiters() / b.toLiters();
 }
 
+inline double operator/(const Energy& a, const Energy& b) {
+    if (b.toJoules() == 0.0) throw std::invalid_argument("Energy cannot be zero");
+    return a.toJoules() / b.toJoules();
+}
+
 // Acceleration - Acceleration
 inline Acceleration operator-(const Acceleration& a, const Acceleration& b) {
     return Acceleration::fromMs2(a.toMs2() - b.toMs2());
@@ -693,6 +778,16 @@ inline Volume operator-(const Volume& a, const Volume& b) {
 // Volume + Volume
 inline Volume operator+(const Volume& a, const Volume& b) {
     return Volume::fromLiters(a.toLiters() + b.toLiters());
+}
+
+// Energy - Energy
+inline Energy operator-(const Energy& a, const Energy& b) {
+    return Energy::fromJoules(a.toJoules() - b.toJoules());
+}
+
+// Energy + Energy
+inline Energy operator+(const Energy& a, const Energy& b) {
+    return Energy::fromJoules(a.toJoules() + b.toJoules());
 }
 
 // Speed - Speed
@@ -938,6 +1033,20 @@ inline Power operator*(double scalar, const Power& p) {
 inline Power operator/(const Power& p, double scalar) {
     if (scalar == 0.0) throw std::invalid_argument("Division by zero");
     return Power::fromKw(p.toKw() / scalar);
+}
+
+// Energy * scalar / scalar * Energy
+inline Energy operator*(const Energy& e, double scalar) {
+    return Energy::fromJoules(e.toJoules() * scalar);
+}
+
+inline Energy operator*(double scalar, const Energy& e) {
+    return e * scalar;
+}
+
+inline Energy operator/(const Energy& e, double scalar) {
+    if (scalar == 0.0) throw std::invalid_argument("Division by zero");
+    return Energy::fromJoules(e.toJoules() / scalar);
 }
 
 // Torque * scalar / scalar * Torque
