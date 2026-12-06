@@ -24,7 +24,7 @@
 use serde_json::Value;
 use std::path::PathBuf;
 use unit_conversion::{
-    Acceleration, Angle, Distance, Efficiency, EvEfficiency, Mass, Power, Pressure, Speed,
+    Acceleration, Angle, Distance, Efficiency, Energy, EvEfficiency, Mass, Power, Pressure, Speed,
     Temperature, Time, Torque, Volume,
 };
 
@@ -60,6 +60,7 @@ enum Qty {
     Angle(Angle),
     Efficiency(Efficiency),
     EvEfficiency(EvEfficiency),
+    Energy(Energy),
     Volume(Volume),
     Time(Time),
     Acceleration(Acceleration),
@@ -124,6 +125,9 @@ fn construct(spec: &Value) -> Qty {
         ("EvEfficiency", "miles_per_kwh") => {
             Qty::EvEfficiency(EvEfficiency::from_miles_per_kwh(v))
         }
+        ("Energy", "joules") => Qty::Energy(Energy::from_joules(v)),
+        ("Energy", "wh") => Qty::Energy(Energy::from_wh(v)),
+        ("Energy", "kwh") => Qty::Energy(Energy::from_kwh(v)),
         ("Volume", "liters") => Qty::Volume(Volume::from_liters(v)),
         ("Volume", "ml") => Qty::Volume(Volume::from_ml(v)),
         ("Volume", "us_gallons") => Qty::Volume(Volume::from_us_gallons(v)),
@@ -174,6 +178,9 @@ fn read(q: &Qty, unit: &str) -> f64 {
         (Qty::EvEfficiency(x), "wh_per_km") => x.to_wh_per_km(),
         (Qty::EvEfficiency(x), "kwh_per_100km") => x.to_kwh_per_100km(),
         (Qty::EvEfficiency(x), "miles_per_kwh") => x.to_miles_per_kwh(),
+        (Qty::Energy(x), "joules") => x.to_joules(),
+        (Qty::Energy(x), "wh") => x.to_wh(),
+        (Qty::Energy(x), "kwh") => x.to_kwh(),
         (Qty::Volume(x), "liters") => x.to_liters(),
         (Qty::Volume(x), "ml") => x.to_ml(),
         (Qty::Volume(x), "us_gallons") => x.to_us_gallons(),
@@ -215,6 +222,7 @@ fn apply_op(case: &Value) -> Qty {
                 Qty::Angle(x) => scalar_op!(x, Qty::Angle),
                 Qty::Efficiency(x) => scalar_op!(x, Qty::Efficiency),
                 Qty::EvEfficiency(x) => scalar_op!(x, Qty::EvEfficiency),
+                Qty::Energy(x) => scalar_op!(x, Qty::Energy),
                 Qty::Volume(x) => scalar_op!(x, Qty::Volume),
                 Qty::Time(x) => scalar_op!(x, Qty::Time),
                 Qty::Acceleration(x) => scalar_op!(x, Qty::Acceleration),
@@ -251,8 +259,13 @@ fn apply_op(case: &Value) -> Qty {
         }
         ("mul", Qty::Speed(a), Qty::Time(b)) => Qty::Distance(a * b),
         ("mul", Qty::Time(a), Qty::Speed(b)) => Qty::Distance(a * b),
+        ("add" | "sub", Qty::Energy(a), Qty::Energy(b)) => same_type!(Qty::Energy, a, b),
         ("mul", Qty::Acceleration(a), Qty::Time(b)) => Qty::Speed(a * b),
         ("mul", Qty::Time(a), Qty::Acceleration(b)) => Qty::Speed(a * b),
+        ("mul", Qty::Power(a), Qty::Time(b)) => Qty::Energy(a * b),
+        ("mul", Qty::Time(a), Qty::Power(b)) => Qty::Energy(a * b),
+        ("mul", Qty::Energy(a), Qty::EvEfficiency(b)) => Qty::Distance(a * b),
+        ("mul", Qty::EvEfficiency(a), Qty::Energy(b)) => Qty::Distance(a * b),
         ("div", Qty::Distance(a), Qty::Time(b)) => Qty::Speed(a / b),
         ("div", Qty::Speed(a), Qty::Time(b)) => Qty::Acceleration(a / b),
         ("div", Qty::Distance(a), Qty::Speed(b)) => Qty::Time(a / b),
@@ -264,6 +277,11 @@ fn apply_op(case: &Value) -> Qty {
         ("div", Qty::Acceleration(a), Qty::Acceleration(b)) => Qty::Scalar(a / b),
         ("div", Qty::Efficiency(a), Qty::Efficiency(b)) => Qty::Scalar(a / b),
         ("div", Qty::EvEfficiency(a), Qty::EvEfficiency(b)) => Qty::Scalar(a / b),
+        ("div", Qty::Energy(a), Qty::Energy(b)) => Qty::Scalar(a / b),
+        ("div", Qty::Energy(a), Qty::Power(b)) => Qty::Time(a / b),
+        ("div", Qty::Energy(a), Qty::Time(b)) => Qty::Power(a / b),
+        ("div", Qty::Distance(a), Qty::EvEfficiency(b)) => Qty::Energy(a / b),
+        ("div", Qty::Distance(a), Qty::Energy(b)) => Qty::EvEfficiency(a / b),
         _ => panic!("unsupported op combination: {op}"),
     }
 }

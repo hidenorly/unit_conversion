@@ -16,7 +16,7 @@
 
 // Sign policy (identical in all language implementations, not configurable;
 // see README "Sign policy"):
-//   Non-negative (>= 0): Speed, Mass, Distance, Pressure, Power, Torque, Volume, Time
+//   Non-negative (>= 0): Speed, Mass, Distance, Pressure, Power, Torque, Volume, Time, Energy
 //   Strictly positive (> 0): Efficiency, EvEfficiency
 //   Lower-bounded: Temperature >= -273.15 C (absolute zero)
 //   Signed (finite only): Acceleration, Angle
@@ -457,6 +457,40 @@ impl std::fmt::Display for EvEfficiency {
     }
 }
 
+// --- Energy
+
+#[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
+pub struct Energy { joules: f64 }
+
+impl Energy {
+    const WH_TO_JOULES: f64 = 3600.0;
+    const KWH_TO_JOULES: f64 = 3600000.0;
+
+    fn new(v: f64) -> Self {
+        if v.is_nan() || v < 0.0 || v.is_infinite() {
+            panic!("Energy must be a non-negative finite number");
+        }
+        Self { joules: v }
+    }
+
+    pub fn from_joules(v: f64) -> Self { Self::new(v) }
+    pub fn from_wh(v: f64) -> Self { Self::new(v * Self::WH_TO_JOULES) }
+    pub fn from_kwh(v: f64) -> Self { Self::new(v * Self::KWH_TO_JOULES) }
+
+    pub fn to_joules(&self) -> f64 { self.joules }
+    pub fn to_wh(&self) -> f64 { self.joules / Self::WH_TO_JOULES }
+    pub fn to_kwh(&self) -> f64 { self.joules / Self::KWH_TO_JOULES }
+
+    pub fn compare_to(&self, other: &Energy) -> std::cmp::Ordering {
+        self.joules.partial_cmp(&other.joules).unwrap_or(std::cmp::Ordering::Equal)
+    }
+}
+
+impl std::fmt::Display for Energy {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{} J", self.joules)
+    }
+}
 
 // --- Volume
 
@@ -562,6 +596,127 @@ impl std::fmt::Display for Acceleration {
 // --- Operators
 
 // Acceleration * Time = Speed
+// Energy Add / Sub
+impl std::ops::Sub for Energy {
+    type Output = Energy;
+    fn sub(self, rhs: Energy) -> Self::Output {
+        Energy::from_joules(self.to_joules() - rhs.to_joules())
+    }
+}
+
+impl std::ops::Add for Energy {
+    type Output = Energy;
+    fn add(self, rhs: Energy) -> Self::Output {
+        Energy::from_joules(self.to_joules() + rhs.to_joules())
+    }
+}
+
+// Energy * Scalar
+impl std::ops::Mul<f64> for Energy {
+    type Output = Energy;
+    fn mul(self, rhs: f64) -> Self::Output {
+        Energy::from_joules(self.to_joules() * rhs)
+    }
+}
+
+impl std::ops::Mul<Energy> for f64 {
+    type Output = Energy;
+    fn mul(self, rhs: Energy) -> Self::Output {
+        rhs * self
+    }
+}
+
+// Energy / Scalar
+impl std::ops::Div<f64> for Energy {
+    type Output = Energy;
+    fn div(self, rhs: f64) -> Self::Output {
+        if rhs == 0.0 { panic!("Division by zero"); }
+        Energy::from_joules(self.to_joules() / rhs)
+    }
+}
+
+// Energy / Energy = Scalar (f64)
+impl std::ops::Div<Energy> for Energy {
+    type Output = f64;
+    fn div(self, rhs: Energy) -> Self::Output {
+        if rhs.to_joules() == 0.0 {
+            panic!("Energy cannot be zero");
+        }
+        self.to_joules() / rhs.to_joules()
+    }
+}
+
+// Power * Time = Energy
+impl std::ops::Mul<Time> for Power {
+    type Output = Energy;
+    fn mul(self, rhs: Time) -> Self::Output {
+        Energy::from_joules(self.to_kw() * 1000.0 * rhs.to_seconds())
+    }
+}
+
+impl std::ops::Mul<Power> for Time {
+    type Output = Energy;
+    fn mul(self, rhs: Power) -> Self::Output {
+        rhs * self
+    }
+}
+
+// Energy / Power = Time
+impl std::ops::Div<Power> for Energy {
+    type Output = Time;
+    fn div(self, rhs: Power) -> Self::Output {
+        if rhs.to_kw() == 0.0 {
+            panic!("Power cannot be zero");
+        }
+        Time::from_seconds(self.to_joules() / (rhs.to_kw() * 1000.0))
+    }
+}
+
+// Energy / Time = Power
+impl std::ops::Div<Time> for Energy {
+    type Output = Power;
+    fn div(self, rhs: Time) -> Self::Output {
+        if rhs.to_seconds() == 0.0 {
+            panic!("Time cannot be zero");
+        }
+        Power::from_kw(self.to_joules() / rhs.to_seconds() / 1000.0)
+    }
+}
+
+// Energy * EvEfficiency = Distance
+impl std::ops::Mul<EvEfficiency> for Energy {
+    type Output = Distance;
+    fn mul(self, rhs: EvEfficiency) -> Self::Output {
+        Distance::from_meters(self.to_kwh() * rhs.to_km_per_kwh() * 1000.0)
+    }
+}
+
+impl std::ops::Mul<Energy> for EvEfficiency {
+    type Output = Distance;
+    fn mul(self, rhs: Energy) -> Self::Output {
+        rhs * self
+    }
+}
+
+// Distance / EvEfficiency = Energy
+impl std::ops::Div<EvEfficiency> for Distance {
+    type Output = Energy;
+    fn div(self, rhs: EvEfficiency) -> Self::Output {
+        Energy::from_joules(self.to_km() / rhs.to_km_per_kwh() * 3600000.0)
+    }
+}
+
+// Distance / Energy = EvEfficiency
+impl std::ops::Div<Energy> for Distance {
+    type Output = EvEfficiency;
+    fn div(self, rhs: Energy) -> Self::Output {
+        if rhs.to_joules() == 0.0 {
+            panic!("Energy cannot be zero");
+        }
+        EvEfficiency::from_km_per_kwh(self.to_km() / rhs.to_kwh())
+    }
+}
+
 impl std::ops::Mul<Time> for Acceleration {
     type Output = Speed;
     fn mul(self, rhs: Time) -> Self::Output {
