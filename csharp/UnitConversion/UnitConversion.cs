@@ -16,7 +16,7 @@
 
 // Sign policy (identical in all language implementations, not configurable;
 // see README "Sign policy"):
-//   Non-negative (>= 0): Speed, Mass, Distance, Pressure, Power, Torque, Volume, Time
+//   Non-negative (>= 0): Speed, Mass, Distance, Pressure, Power, Torque, Volume, Time, Energy
 //   Strictly positive (> 0): Efficiency, EvEfficiency
 //   Lower-bounded: Temperature >= -273.15 C (absolute zero)
 //   Signed (finite only): Acceleration, Angle
@@ -266,6 +266,15 @@ namespace UnitConversion
             return a.m_meters / b.m_meters;
         }
 
+        public static Energy operator /(Distance d, EvEfficiency e) =>
+            Energy.FromJoules(d.ToKm() / e.ToKmkWh() * 3600000.0);
+
+        public static EvEfficiency operator /(Distance d, Energy e)
+        {
+            if (e.ToJoules() == 0.0) throw new ArgumentException("Energy cannot be zero");
+            return EvEfficiency.FromKmkWh(d.ToKm() / e.ToKwh());
+        }
+
         public bool Equals(Distance other) => m_meters.Equals(other.m_meters);
         public override bool Equals(object? obj) => obj is Distance other && Equals(other);
         public override int GetHashCode() => m_meters.GetHashCode();
@@ -370,6 +379,9 @@ namespace UnitConversion
 
         public static Power operator *(Power p, double scalar) =>
             FromKw(p.m_kw * scalar);
+
+        public static Energy operator *(Power p, Time t) =>
+            Energy.FromJoules(p.m_kw * 1000.0 * t.ToSeconds());
 
         public static Power operator *(double scalar, Power p) =>
             FromKw(p.m_kw * scalar);
@@ -637,6 +649,9 @@ namespace UnitConversion
         public static EvEfficiency operator *(EvEfficiency e, double scalar) =>
             FromKmkWh(e.m_km_per_kwh * scalar);
 
+        public static Distance operator *(EvEfficiency e, Energy energy) =>
+            Distance.FromMeters(energy.ToKwh() * e.m_km_per_kwh * 1000.0);
+
         public static EvEfficiency operator *(double scalar, EvEfficiency e) =>
             FromKmkWh(e.m_km_per_kwh * scalar);
 
@@ -663,6 +678,81 @@ namespace UnitConversion
         public static bool operator >(EvEfficiency left, EvEfficiency right) => left.CompareTo(right) > 0;
         public static bool operator <=(EvEfficiency left, EvEfficiency right) => left.CompareTo(right) <= 0;
         public static bool operator >=(EvEfficiency left, EvEfficiency right) => left.CompareTo(right) >= 0;
+    }
+
+    public readonly struct Energy : IEquatable<Energy>, IComparable<Energy>
+    {
+        private readonly double m_joules;
+        private const double WhToJoules = 3600.0;
+        private const double KwhToJoules = 3600000.0;
+
+        private Energy(double joules)
+        {
+            if (double.IsNaN(joules) || double.IsInfinity(joules) || joules < 0.0)
+                throw new ArgumentException("Energy must be a valid non-negative number");
+            m_joules = joules;
+        }
+
+        public static Energy FromJoules(double v) => new Energy(v);
+        public static Energy FromWh(double v) => new Energy(v * WhToJoules);
+        public static Energy FromKwh(double v) => new Energy(v * KwhToJoules);
+
+        public double ToJoules() => m_joules;
+        public double ToWh() => m_joules / WhToJoules;
+        public double ToKwh() => m_joules / KwhToJoules;
+
+        public override string ToString() => $"{ToJoules()} J";
+
+        public static Energy operator +(Energy a, Energy b) =>
+            FromJoules(a.m_joules + b.m_joules);
+
+        public static Energy operator -(Energy a, Energy b) =>
+            FromJoules(a.m_joules - b.m_joules);
+
+        public static Energy operator *(Energy e, double scalar) =>
+            FromJoules(e.m_joules * scalar);
+
+        public static Energy operator *(double scalar, Energy e) =>
+            FromJoules(e.m_joules * scalar);
+
+        public static Energy operator /(Energy e, double scalar)
+        {
+            if (scalar == 0.0) throw new ArgumentException("Scalar cannot be zero");
+            return FromJoules(e.m_joules / scalar);
+        }
+
+        public static double operator /(Energy a, Energy b)
+        {
+            if (b.ToJoules() == 0.0) throw new ArgumentException("Energy cannot be zero");
+            return a.m_joules / b.m_joules;
+        }
+
+        public static Distance operator *(Energy e, EvEfficiency ev) =>
+            Distance.FromMeters(e.ToKwh() * ev.ToKmkWh() * 1000.0);
+
+        public static Time operator /(Energy e, Power p)
+        {
+            if (p.ToKw() == 0.0) throw new ArgumentException("Power cannot be zero");
+            return Time.FromSeconds(e.m_joules / (p.ToKw() * 1000.0));
+        }
+
+        public static Power operator /(Energy e, Time t)
+        {
+            if (t.ToSeconds() == 0.0) throw new ArgumentException("Time cannot be zero");
+            return Power.FromKw(e.m_joules / t.ToSeconds() / 1000.0);
+        }
+
+        public bool Equals(Energy other) => m_joules.Equals(other.m_joules);
+        public override bool Equals(object? obj) => obj is Energy other && Equals(other);
+        public override int GetHashCode() => m_joules.GetHashCode();
+        public int CompareTo(Energy other) => m_joules.CompareTo(other.m_joules);
+
+        public static bool operator ==(Energy left, Energy right) => left.Equals(right);
+        public static bool operator !=(Energy left, Energy right) => !left.Equals(right);
+        public static bool operator <(Energy left, Energy right) => left.CompareTo(right) < 0;
+        public static bool operator >(Energy left, Energy right) => left.CompareTo(right) > 0;
+        public static bool operator <=(Energy left, Energy right) => left.CompareTo(right) <= 0;
+        public static bool operator >=(Energy left, Energy right) => left.CompareTo(right) >= 0;
     }
 
     public readonly struct Volume : IEquatable<Volume>, IComparable<Volume>
@@ -759,6 +849,9 @@ namespace UnitConversion
 
         public static Time operator *(double scalar, Time t) =>
             FromSeconds(t.m_sec * scalar);
+
+        public static Energy operator *(Time t, Power p) =>
+            Energy.FromJoules(p.ToKw() * 1000.0 * t.ToSeconds());
 
         public static Distance operator *(Time t, Speed s) =>
             Distance.FromMeters(t.m_sec * s.ToMs());
