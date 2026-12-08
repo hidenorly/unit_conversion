@@ -123,6 +123,12 @@ Object construct(Map<String, dynamic> spec) {
       return EvEfficiency.fromKwh100km(v);
     case ('EvEfficiency', 'miles_per_kwh'):
       return EvEfficiency.fromMpKwh(v);
+    case ('Energy', 'joules'):
+      return Energy.fromJoules(v);
+    case ('Energy', 'wh'):
+      return Energy.fromWh(v);
+    case ('Energy', 'kwh'):
+      return Energy.fromKwh(v);
     case ('Volume', 'liters'):
       return Volume.fromLiters(v);
     case ('Volume', 'ml'):
@@ -218,6 +224,12 @@ double readVal(Object o, String quantity, String unit) {
       return (o as EvEfficiency).toKwh100km;
     case ('EvEfficiency', 'miles_per_kwh'):
       return (o as EvEfficiency).toMpKwh;
+    case ('Energy', 'joules'):
+      return (o as Energy).toJoules;
+    case ('Energy', 'wh'):
+      return (o as Energy).toWh;
+    case ('Energy', 'kwh'):
+      return (o as Energy).toKwh;
     case ('Volume', 'liters'):
       return (o as Volume).toLiters;
     case ('Volume', 'ml'):
@@ -251,6 +263,7 @@ Object applyOp(Map<String, dynamic> c) {
     if (lhs is Speed) return op == 'mul_scalar' ? lhs * s : lhs / s;
     if (lhs is Distance) return op == 'mul_scalar' ? lhs * s : lhs / s;
     if (lhs is Efficiency) return op == 'mul_scalar' ? lhs * s : lhs / s;
+    if (lhs is Energy) return op == 'mul_scalar' ? lhs * s : lhs / s;
     throw ArgumentError('scalar op unsupported for ${lhs.runtimeType}');
   }
   final rhs = construct((c['rhs'] as Map).cast<String, dynamic>());
@@ -268,12 +281,19 @@ Object applyOp(Map<String, dynamic> c) {
     if (lhs is Distance && rhs is Distance) {
       return op == 'add' ? lhs + rhs : lhs - rhs;
     }
+    if (lhs is Energy && rhs is Energy) {
+      return op == 'add' ? lhs + rhs : lhs - rhs;
+    }
     throw ArgumentError('add/sub unsupported: ${lhs.runtimeType}, ${rhs.runtimeType}');
   }
   if (op == 'mul') {
     if (lhs is Speed && rhs is Time) return lhs * rhs;
     if (lhs is Time && rhs is Speed) return lhs * rhs;
     if (lhs is Acceleration && rhs is Time) return lhs * rhs;
+    if (lhs is Power && rhs is Time) return lhs * rhs;
+    if (lhs is Time && rhs is Power) return lhs * rhs;
+    if (lhs is Energy && rhs is EvEfficiency) return lhs * rhs;
+    if (lhs is EvEfficiency && rhs is Energy) return lhs * rhs;
     throw ArgumentError('mul unsupported: ${lhs.runtimeType}, ${rhs.runtimeType}');
   }
   if (op == 'div') {
@@ -288,6 +308,11 @@ Object applyOp(Map<String, dynamic> c) {
     if (lhs is Acceleration && rhs is Acceleration) return lhs / rhs;
     if (lhs is Efficiency && rhs is Efficiency) return lhs / rhs;
     if (lhs is EvEfficiency && rhs is EvEfficiency) return lhs / rhs;
+    if (lhs is Energy && rhs is Energy) return lhs / rhs;
+    if (lhs is Energy && rhs is Power) return lhs / rhs;
+    if (lhs is Energy && rhs is Time) return lhs / rhs;
+    if (lhs is Distance && rhs is EvEfficiency) return lhs / rhs;
+    if (lhs is Distance && rhs is Energy) return lhs / rhs;
     throw ArgumentError('div unsupported: ${lhs.runtimeType}, ${rhs.runtimeType}');
   }
   throw ArgumentError('unknown op $op');

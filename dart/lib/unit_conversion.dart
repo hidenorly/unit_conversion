@@ -16,7 +16,7 @@
 
 // Sign policy (identical in all language implementations, not configurable;
 // see README "Sign policy"):
-//   Non-negative (>= 0): Speed, Mass, Distance, Pressure, Power, Torque, Volume, Time
+//   Non-negative (>= 0): Speed, Mass, Distance, Pressure, Power, Torque, Volume, Time, Energy
 //   Strictly positive (> 0): Efficiency, EvEfficiency
 //   Lower-bounded: Temperature >= -273.15 C (absolute zero)
 //   Signed (finite only): Acceleration, Angle
@@ -445,6 +445,44 @@ class EvEfficiency implements Comparable<EvEfficiency> {
 }
 
 
+class Energy implements Comparable<Energy> {
+  final double _joules;
+  static const double _whToJoules = 3600.0;
+  static const double _kwhToJoules = 3600000.0;
+
+  Energy._(this._joules) {
+    if (_joules.isNaN || _joules < 0 || _joules.isInfinite) {
+      throw ArgumentError('Energy must be a non-negative finite number');
+    }
+  }
+
+  Energy.fromJoules(double v) : this._(v);
+  Energy.fromWh(double v) : this._(v * _whToJoules);
+  Energy.fromKwh(double v) : this._(v * _kwhToJoules);
+
+  double get toJoules => _joules;
+  double get toWh => _joules / _whToJoules;
+  double get toKwh => _joules / _kwhToJoules;
+
+  @override
+  int compareTo(Energy other) => _joules.compareTo(other._joules);
+
+  @override
+  bool operator ==(Object other) => other is Energy && _joules == other._joules;
+
+  @override
+  int get hashCode => _joules.hashCode;
+
+  bool operator <(Energy other) => _joules < other._joules;
+  bool operator <=(Energy other) => _joules <= other._joules;
+  bool operator >(Energy other) => _joules > other._joules;
+  bool operator >=(Energy other) => _joules >= other._joules;
+
+  @override
+  String toString() => '$_joules J';
+}
+
+
 class Volume implements Comparable<Volume> {
   final double _l;
   static const double _usGal = 3.785411784;
@@ -696,6 +734,15 @@ extension DistanceOps on Distance {
         throw ArgumentError('Distance cannot be zero');
       }
       return this.toMeters / other.toMeters;
+    } else if (other is EvEfficiency) {
+      return Energy.fromJoules(
+          this.toKm / other.toKmkWh * 3600000.0);
+    } else if (other is Energy) {
+      if (other.toJoules == 0.0) {
+        throw ArgumentError('Energy cannot be zero');
+      }
+      return EvEfficiency.fromKmkWh(
+          this.toKm / other.toKwh);
     } else if (other is num) {
       if (other.toDouble() == 0.0) {
         throw ArgumentError('Division by zero');
@@ -729,6 +776,9 @@ extension TimeOps on Time {
     } else if (other is Speed) {
       return Distance.fromMeters(
           this.toSeconds * other.toMs);
+    } else if (other is Power) {
+      return Energy.fromJoules(
+          other.toKw * 1000.0 * this.toSeconds);
     }
     throw ArgumentError('Unsupported type for multiplication');
   }
@@ -853,9 +903,15 @@ extension PowerOps on Power {
         this.toKw - other.toKw);
   }
 
-  dynamic operator *(num scalar) {
-    return Power.fromKw(
-        this.toKw * scalar.toDouble());
+  dynamic operator *(dynamic other) {
+    if (other is num) {
+      return Power.fromKw(
+          this.toKw * other.toDouble());
+    } else if (other is Time) {
+      return Energy.fromJoules(
+          this.toKw * 1000.0 * other.toSeconds);
+    }
+    throw ArgumentError('Unsupported type for multiplication');
   }
 
   dynamic operator /(dynamic other) {
@@ -997,9 +1053,15 @@ extension NumToEfficiencyMul on num {
 
 
 extension EvEfficiencyOps on EvEfficiency {
-  dynamic operator *(num scalar) {
-    return EvEfficiency.fromKmkWh(
-        this.toKmkWh * scalar.toDouble());
+  dynamic operator *(dynamic other) {
+    if (other is num) {
+      return EvEfficiency.fromKmkWh(
+          this.toKmkWh * other.toDouble());
+    } else if (other is Energy) {
+      return Distance.fromMeters(
+          other.toKwh * this.toKmkWh * 1000.0);
+    }
+    throw ArgumentError('Unsupported type for multiplication');
   }
 
   dynamic operator /(dynamic other) {
@@ -1025,6 +1087,61 @@ extension NumToEvEfficiencyMul on num {
         efficiency.toKmkWh * this.toDouble());
   }
 }
+
+extension EnergyOps on Energy {
+  Energy operator +(Energy other) =>
+      Energy.fromJoules(this.toJoules + other.toJoules);
+
+  Energy operator -(Energy other) =>
+      Energy.fromJoules(this.toJoules - other.toJoules);
+
+  dynamic operator *(dynamic other) {
+    if (other is num) {
+      return Energy.fromJoules(
+          this.toJoules * other.toDouble());
+    } else if (other is EvEfficiency) {
+      return Distance.fromMeters(
+          this.toKwh * other.toKmkWh * 1000.0);
+    }
+    throw ArgumentError('Unsupported type for multiplication');
+  }
+
+  dynamic operator /(dynamic other) {
+    if (other is Power) {
+      if (other.toKw == 0.0) {
+        throw ArgumentError('Power cannot be zero');
+      }
+      return Time.fromSeconds(
+          this.toJoules / (other.toKw * 1000.0));
+    } else if (other is Time) {
+      if (other.toSeconds == 0.0) {
+        throw ArgumentError('Time cannot be zero');
+      }
+      return Power.fromKw(
+          this.toJoules / other.toSeconds / 1000.0);
+    } else if (other is Energy) {
+      if (other.toJoules == 0.0) {
+        throw ArgumentError('Energy cannot be zero');
+      }
+      return this.toJoules / other.toJoules;
+    } else if (other is num) {
+      if (other.toDouble() == 0.0) {
+        throw ArgumentError('Division by zero');
+      }
+      return Energy.fromJoules(
+          this.toJoules / other.toDouble());
+    }
+    throw ArgumentError('Unsupported type for division');
+  }
+}
+
+extension NumToEnergyMul on num {
+  Energy operator *(Energy energy) {
+    return Energy.fromJoules(
+        energy.toJoules * this.toDouble());
+  }
+}
+
 
 
 extension VolumeOps on Volume {
