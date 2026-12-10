@@ -16,12 +16,13 @@
 
 -- Sign policy (identical in all language implementations, not configurable;
 -- see README "Sign policy"):
---   Non-negative (>= 0): Speed, Mass, Distance, Pressure, Power, Torque, Volume, Time
+--   Non-negative (>= 0): Speed, Mass, Distance, Pressure, Power, Torque, Volume, Time, Energy
 --   Strictly positive (> 0): Efficiency, EvEfficiency
 --   Lower-bounded: Temperature >= -273.15 C (absolute zero)
 --   Signed (finite only): Acceleration, Angle
 
 local M = {}
+M.VERSION = "1.0.0"
 
 local function check(v, name)
     if v ~= v or v == math.huge or v == -math.huge then error(name .. " must be finite") end
@@ -104,6 +105,8 @@ create_value = function(cls, value)
         return M.Efficiency.fromKml(value)
     elseif cls == M.EvEfficiency then
         return M.EvEfficiency.fromKmkWh(value)
+    elseif cls == M.Energy then
+        return M.Energy.fromJoules(value)
     elseif cls == M.Volume then
         return M.Volume.fromLiters(value)
     elseif cls == M.Time then
@@ -304,6 +307,11 @@ M.Distance.__div = function(a, b)
     elseif meta_a == M.Distance and meta_b == M.Time then
         if b.val == 0 then error("Time cannot be zero") end
         return M.Speed.fromMs(a.val / b.val)
+    elseif meta_a == M.Distance and meta_b == M.EvEfficiency then
+        return M.Energy.fromJoules(a.val / 1000.0 / b.val * 3600000.0)
+    elseif meta_a == M.Distance and meta_b == M.Energy then
+        if b.val == 0 then error("Energy cannot be zero") end
+        return M.EvEfficiency.fromKmkWh(a.val / 1000.0 / (b.val / 3600000.0))
     elseif meta_a == M.Distance and type(b) == "number" then
         if b == 0 then error("Division by zero") end
         return M.Distance.fromMeters(a.val / b)
@@ -338,6 +346,21 @@ function M.Power.fromHp(v) return M.Power.fromKw(v * 0.7456998715822702) end
 function M.Power:toKw() return self.val end
 function M.Power:toPs() return self.val / 0.73549875 end
 function M.Power:toHp() return self.val / 0.7456998715822702 end
+
+M.Power.__mul = function(a, b)
+    local meta_a = getmetatable(a)
+    local meta_b = getmetatable(b)
+    if meta_a == M.Power and meta_b == M.Time then
+        return M.Energy.fromJoules(a.val * 1000.0 * b.val)
+    elseif meta_a == M.Time and meta_b == M.Power then
+        return M.Energy.fromJoules(b.val * 1000.0 * a.val)
+    elseif meta_a == M.Power and type(b) == "number" then
+        return M.Power.fromKw(a.val * b)
+    elseif type(a) == "number" and meta_b == M.Power then
+        return M.Power.fromKw(a * b.val)
+    end
+    error("Invalid multiplication")
+end
 
 
 -- Torque
@@ -456,6 +479,67 @@ M.EvEfficiency.__div = function(a, b)
     error("Invalid division")
 end
 
+M.EvEfficiency.__mul = function(a, b)
+    local meta_a = getmetatable(a)
+    local meta_b = getmetatable(b)
+    if meta_a == M.EvEfficiency and meta_b == M.Energy then
+        return M.Distance.fromMeters(b.val / 3600000.0 * a.val * 1000.0)
+    elseif meta_a == M.EvEfficiency and type(b) == "number" then
+        return M.EvEfficiency.fromKmkWh(a.val * b)
+    elseif type(a) == "number" and meta_b == M.EvEfficiency then
+        return M.EvEfficiency.fromKmkWh(a * b.val)
+    end
+    error("Invalid multiplication")
+end
+
+
+-- Energy
+M.Energy = setup_meta(create_class("Energy"))
+function M.Energy.fromJoules(v)
+    check(v, "Energy")
+    if v < 0 then error("Energy must be non-negative") end
+    return setmetatable({val = v}, M.Energy)
+end
+function M.Energy.fromWh(v) return M.Energy.fromJoules(v * 3600.0) end
+function M.Energy.fromKwh(v) return M.Energy.fromJoules(v * 3600000.0) end
+function M.Energy:toJoules() return self.val end
+function M.Energy:toWh() return self.val / 3600.0 end
+function M.Energy:toKwh() return self.val / 3600000.0 end
+
+M.Energy.__mul = function(a, b)
+    local meta_a = getmetatable(a)
+    local meta_b = getmetatable(b)
+    if meta_a == M.Energy and meta_b == M.EvEfficiency then
+        return M.Distance.fromMeters(a.val / 3600000.0 * b.val * 1000.0)
+    elseif meta_a == M.EvEfficiency and meta_b == M.Energy then
+        return M.Distance.fromMeters(b.val / 3600000.0 * a.val * 1000.0)
+    elseif meta_a == M.Energy and type(b) == "number" then
+        return M.Energy.fromJoules(a.val * b)
+    elseif type(a) == "number" and meta_b == M.Energy then
+        return M.Energy.fromJoules(a * b.val)
+    end
+    error("Invalid multiplication")
+end
+
+M.Energy.__div = function(a, b)
+    local meta_a = getmetatable(a)
+    local meta_b = getmetatable(b)
+    if meta_a == M.Energy and meta_b == M.Energy then
+        if b.val == 0 then error("Energy cannot be zero") end
+        return a.val / b.val
+    elseif meta_a == M.Energy and meta_b == M.Power then
+        if b.val == 0 then error("Power cannot be zero") end
+        return M.Time.fromSeconds(a.val / (b.val * 1000.0))
+    elseif meta_a == M.Energy and meta_b == M.Time then
+        if b.val == 0 then error("Time cannot be zero") end
+        return M.Power.fromKw(a.val / b.val / 1000.0)
+    elseif meta_a == M.Energy and type(b) == "number" then
+        if b == 0 then error("Division by zero") end
+        return M.Energy.fromJoules(a.val / b)
+    end
+    error("Invalid division")
+end
+
 
 -- Volume
 M.Volume = setup_meta(create_class("Volume"))
@@ -504,6 +588,8 @@ M.Time.__mul = function(a, b)
     local meta_b = getmetatable(b)
     if meta_a == M.Time and meta_b == M.Speed then
         return M.Distance.fromMeters(a.val * b.val)
+    elseif meta_a == M.Time and meta_b == M.Power then
+        return M.Energy.fromJoules(b.val * 1000.0 * a.val)
     elseif meta_a == M.Time and type(b) == "number" then
         return M.Time.fromSeconds(a.val * b)
     elseif type(a) == "number" and meta_b == M.Time then
