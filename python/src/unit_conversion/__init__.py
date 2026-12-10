@@ -16,7 +16,7 @@
 
 # Sign policy (identical in all language implementations, not configurable;
 # see README "Sign policy"):
-#   Non-negative (>= 0): Speed, Mass, Distance, Pressure, Power, Torque, Volume, Time
+#   Non-negative (>= 0): Speed, Mass, Distance, Pressure, Power, Torque, Volume, Time, Energy
 #   Strictly positive (> 0): Efficiency, EvEfficiency
 #   Lower-bounded: Temperature >= -273.15 C (absolute zero)
 #   Signed (finite only): Acceleration, Angle
@@ -409,6 +409,12 @@ class Distance:
             if other.to_meters == 0:
                 raise ValueError("Distance cannot be zero")
             return self.to_meters / other.to_meters
+        elif isinstance(other, EvEfficiency):
+            return Energy.from_joules(self.to_km / other.to_km_per_kwh * 3600000.0)
+        elif isinstance(other, Energy):
+            if other.to_joules == 0:
+                raise ValueError("Energy cannot be zero")
+            return EvEfficiency.from_km_per_kwh(self.to_km / other.to_kwh)
         elif isinstance(other, (int, float)):
             if other == 0:
                 raise ValueError("Division by zero")
@@ -579,6 +585,8 @@ class Power:
     def __mul__(self, other):
         if isinstance(other, (int, float)):
             return Power.from_kw(self.to_kw * other)
+        elif isinstance(other, Time):
+            return Energy.from_joules(self.to_kw * 1000.0 * other.to_seconds)
         return NotImplemented
 
     def __rmul__(self, other):
@@ -1014,6 +1022,106 @@ class EvEfficiency:
 
 
 @total_ordering
+class Energy:
+    _WH_TO_JOULES = 3600.0
+    _KWH_TO_JOULES = 3600000.0
+
+    def __init__(self, joules: float):
+        if math.isnan(joules) or joules < 0 or math.isinf(joules):
+            raise ValueError(f"Energy must be a non-negative finite number: {joules}")
+        self._joules = joules
+
+    @classmethod
+    def from_joules(cls, v):
+        return cls(v)
+
+    @classmethod
+    def from_wh(cls, v):
+        return cls(v * cls._WH_TO_JOULES)
+
+    @classmethod
+    def from_kwh(cls, v):
+        return cls(v * cls._KWH_TO_JOULES)
+
+    @property
+    def to_joules(self):
+        return self._joules
+
+    @property
+    def to_wh(self):
+        return self._joules / self._WH_TO_JOULES
+
+    @property
+    def to_kwh(self):
+        return self._joules / self._KWH_TO_JOULES
+
+    def compare_to(self, other: 'Energy') -> int:
+        if not isinstance(other, Energy):
+            raise TypeError("Comparison requires a Energy instance")
+        if self._joules < other._joules:
+            return -1
+        elif self._joules > other._joules:
+            return 1
+        return 0
+
+    def __eq__(self, other):
+        if not isinstance(other, Energy):
+            return NotImplemented
+        return self._joules == other._joules
+
+    def __lt__(self, other):
+        if not isinstance(other, Energy):
+            return NotImplemented
+        return self._joules < other._joules
+
+    def __add__(self, other: 'Energy') -> 'Energy':
+        if not isinstance(other, Energy):
+            return NotImplemented
+        return Energy.from_joules(self.to_joules + other.to_joules)
+
+    def __sub__(self, other: 'Energy') -> 'Energy':
+        if not isinstance(other, Energy):
+            return NotImplemented
+        return Energy.from_joules(self.to_joules - other.to_joules)
+
+    def __mul__(self, other):
+        if isinstance(other, (int, float)):
+            return Energy.from_joules(self.to_joules * other)
+        elif isinstance(other, EvEfficiency):
+            return Distance.from_meters(self.to_kwh * other.to_km_per_kwh * 1000.0)
+        return NotImplemented
+
+    def __rmul__(self, other):
+        if isinstance(other, (int, float)):
+            return self.__mul__(other)
+        elif isinstance(other, EvEfficiency):
+            return self.__mul__(other)
+        return NotImplemented
+
+    def __truediv__(self, other):
+        if isinstance(other, Power):
+            if other.to_kw == 0:
+                raise ValueError("Power cannot be zero")
+            return Time.from_seconds(self.to_joules / (other.to_kw * 1000.0))
+        elif isinstance(other, Time):
+            if other.to_seconds == 0:
+                raise ValueError("Time cannot be zero")
+            return Power.from_kw(self.to_joules / other.to_seconds / 1000.0)
+        elif isinstance(other, Energy):
+            if other.to_joules == 0:
+                raise ValueError("Energy cannot be zero")
+            return self.to_joules / other.to_joules
+        elif isinstance(other, (int, float)):
+            if other == 0:
+                raise ValueError("Division by zero")
+            return Energy.from_joules(self.to_joules / other)
+        return NotImplemented
+
+    def __repr__(self):
+        return f"{self._joules} J"
+
+
+@total_ordering
 class Volume:
     _US_GAL = 3.785411784
     _IMP_GAL = 4.54609
@@ -1176,6 +1284,8 @@ class Time:
             return other * self
         elif isinstance(other, Acceleration):
             return Speed.from_ms(self.to_seconds * other.to_ms2)
+        elif isinstance(other, Power):
+            return Energy.from_joules(other.to_kw * 1000.0 * self.to_seconds)
         return NotImplemented
 
     def __rmul__(self, other):
