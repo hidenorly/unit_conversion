@@ -97,6 +97,11 @@ DISPATCH = {
     'kwh_per_100km' => [->(v) { EvEfficiency.from_kwh_per_100km(v) }, ->(o) { o.to_kwh_per_100km }],
     'miles_per_kwh' => [->(v) { EvEfficiency.from_miles_per_kwh(v) }, ->(o) { o.to_miles_per_kwh }],
   },
+  'Energy' => {
+    'joules' => [->(v) { Energy.from_joules(v) }, ->(o) { o.to_joules }],
+    'wh' => [->(v) { Energy.from_wh(v) }, ->(o) { o.to_wh }],
+    'kwh' => [->(v) { Energy.from_kwh(v) }, ->(o) { o.to_kwh }],
+  },
   'Volume' => {
     'liters' => [->(v) { Volume.from_liters(v) }, ->(o) { o.to_liters }],
     'ml' => [->(v) { Volume.from_ml(v) }, ->(o) { o.to_ml }],

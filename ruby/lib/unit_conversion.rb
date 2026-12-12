@@ -15,10 +15,12 @@
 
 # Sign policy (identical in all language implementations, not configurable;
 # see README "Sign policy"):
-#   Non-negative (>= 0): Speed, Mass, Distance, Pressure, Power, Torque, Volume, Time
+#   Non-negative (>= 0): Speed, Mass, Distance, Pressure, Power, Torque, Volume, Time, Energy
 #   Strictly positive (> 0): Efficiency, EvEfficiency
 #   Lower-bounded: Temperature >= -273.15 C (absolute zero)
 #   Signed (finite only): Acceleration, Angle
+
+UNIT_CONVERSION_VERSION = "1.0.0"
 
 class ScalarLeftOperand
   def initialize(value)
@@ -440,6 +442,11 @@ class Distance
     when Speed
       raise ArgumentError, "Division by zero" if other.to_ms == 0
       return Time.from_seconds(self.to_meters / other.to_ms)
+    when EvEfficiency
+      return Energy.from_joules(self.to_km / other.to_km_per_kwh * 3600000.0)
+    when Energy
+      raise ArgumentError, "Division by zero" if other.to_joules == 0
+      return EvEfficiency.from_km_per_kwh(self.to_km / other.to_kwh)
     when Time
       raise ArgumentError, "Division by zero" if other.to_seconds == 0
       return Speed.from_ms(self.to_meters / other.to_seconds)
@@ -622,6 +629,8 @@ class Power
     case other
     when Numeric
       return Power.from_kw(self.to_kw * other)
+    when Time
+      return Energy.from_joules(self.to_kw * 1000.0 * other.to_seconds)
     else
       raise ArgumentError, "Unsupported type: #{other.class}"
     end
@@ -1015,6 +1024,8 @@ class EvEfficiency
     case other
     when Numeric
       return EvEfficiency.from_km_per_kwh(self.to_km_per_kwh * other)
+    when Energy
+      return Distance.from_meters(other.to_kwh * self.to_km_per_kwh * 1000.0)
     else
       raise ArgumentError, "Unsupported type: #{other.class}"
     end
@@ -1037,6 +1048,104 @@ class EvEfficiency
     return "#{@v} km/kWh"
   end
 end
+
+class Energy
+  include Comparable
+  include ScalarLeftMultiplication
+
+  WH_TO_JOULES = 3600.0
+  KWH_TO_JOULES = 3600000.0
+
+  private_class_method :new
+
+  def initialize(joules)
+    joules = joules.to_f
+    raise ArgumentError if joules.nan? || joules < 0 || joules.infinite?
+    @joules = joules
+  end
+
+  def self.from_joules(v)
+    return new(v)
+  end
+
+  def self.from_wh(v)
+    return new(v * WH_TO_JOULES)
+  end
+
+  def self.from_kwh(v)
+    return new(v * KWH_TO_JOULES)
+  end
+
+  def to_joules
+    return @joules
+  end
+
+  def to_wh
+    return @joules / WH_TO_JOULES
+  end
+
+  def to_kwh
+    return @joules / KWH_TO_JOULES
+  end
+
+  def <=>(other)
+    return nil unless other.is_a?(Energy)
+    return self.to_joules <=> other.to_joules
+  end
+
+  def +(other)
+    case other
+    when Energy
+      return Energy.from_joules(self.to_joules + other.to_joules)
+    else
+      raise ArgumentError, "Unsupported type: #{other.class}"
+    end
+  end
+
+  def -(other)
+    case other
+    when Energy
+      return Energy.from_joules(self.to_joules - other.to_joules)
+    else
+      raise ArgumentError, "Unsupported type: #{other.class}"
+    end
+  end
+
+  def *(other)
+    case other
+    when Numeric
+      return Energy.from_joules(self.to_joules * other)
+    when EvEfficiency
+      return Distance.from_meters(self.to_kwh * other.to_km_per_kwh * 1000.0)
+    else
+      raise ArgumentError, "Unsupported type: #{other.class}"
+    end
+  end
+
+  def /(other)
+    case other
+    when Power
+      raise ArgumentError, "Division by zero" if other.to_kw == 0
+      return Time.from_seconds(self.to_joules / (other.to_kw * 1000.0))
+    when Time
+      raise ArgumentError, "Division by zero" if other.to_seconds == 0
+      return Power.from_kw(self.to_joules / other.to_seconds / 1000.0)
+    when Energy
+      raise ArgumentError, "Division by zero" if other.to_joules == 0
+      return self.to_joules / other.to_joules
+    when Numeric
+      raise ArgumentError, "Division by zero" if other == 0
+      return Energy.from_joules(self.to_joules / other)
+    else
+      raise ArgumentError, "Unsupported type: #{other.class}"
+    end
+  end
+
+  def to_s
+    return "#{@joules} J"
+  end
+end
+
 
 
 class Volume
@@ -1204,6 +1313,8 @@ class Time
       return Distance.from_meters(self.to_seconds * other.to_ms)
     when Acceleration
       return Speed.from_ms(self.to_seconds * other.to_ms2)
+    when Power
+      return Energy.from_joules(other.to_kw * 1000.0 * self.to_seconds)
     else
       raise ArgumentError, "Unsupported type: #{other.class}"
     end
