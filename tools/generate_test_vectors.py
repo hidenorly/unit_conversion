@@ -133,6 +133,11 @@ UNITS = {
         "kwh_per_100km": reciprocal("100"),
         "miles_per_kwh": lin("1.609344"),
     },
+    "Energy": {
+        "joules": lin("1"),
+        "wh": lin("3600"),
+        "kwh": lin("3600000"),
+    },
     "Volume": {
         "liters": lin("1"),
         "ml": div_by("1000"),
@@ -153,7 +158,7 @@ BASE_UNIT = {q: next(iter(u)) for q, u in UNITS.items()}
 
 # Sign policy categories (see README "Sign policy")
 NON_NEGATIVE = ["Speed", "Mass", "Distance", "Pressure", "Power",
-                "Torque", "Volume", "Time"]
+                "Torque", "Volume", "Time", "Energy"]
 MUST_BE_POSITIVE = ["Efficiency", "EvEfficiency"]
 SIGNED = ["Acceleration", "Angle"]
 
@@ -169,6 +174,7 @@ BASE_SAMPLES = {
     "Angle": ["0", "1.5707963267948966", "-1.5707963267948966", "3.141592653589793"],
     "Efficiency": ["1", "10", "15.5", "25"],
     "EvEfficiency": ["1", "5", "6.5", "8"],
+    "Energy": ["0", "1", "3600", "3600000"],
     "Volume": ["0", "1", "4.54609", "50"],
     "Time": ["0", "1", "90", "3600"],
     "Acceleration": ["0", "1", "-9.8", "9.80665"],
@@ -305,6 +311,32 @@ add_ratio(qty(A, "ms2", "9.8"), qty(A, "ms2", "2"))
 add_ratio(qty("Efficiency", "kml", "20"), qty("Efficiency", "l100km", "10"))
 add_ratio(qty("EvEfficiency", "km_per_kwh", "6.5"),
           qty("EvEfficiency", "wh_per_km", "200"))
+
+# Energy: same-quantity ops, scalar ops, and the dimensional links
+# Power x Time = Energy, Energy / Power = Time, Energy / Time = Power,
+# Energy x EvEfficiency = Distance, Distance / EvEfficiency = Energy,
+# Distance / Energy = EvEfficiency.
+E = "Energy"
+add_op("add", qty(E, "wh", "500"), qty(E, "kwh", "0.5"), E, "joules", "3600000")
+add_op("sub", qty(E, "joules", "10"), qty(E, "joules", "20"), error="non_negative")
+add_op("mul_scalar", qty(E, "kwh", "2"), 3, E, "joules", "21600000")
+add_op("div_scalar", qty(E, "wh", "100"), 4, E, "joules", "90000")
+add_op("div_scalar", qty(E, "joules", "10"), 0, error="division_by_zero")
+add_ratio(qty(E, "kwh", "10"), qty(E, "wh", "500"))
+add_op("mul", qty("Power", "kw", "2"), qty(T, "hours", "1"), E, "joules", "7200000")
+add_op("mul", qty(T, "hours", "1"), qty("Power", "kw", "2"), E, "joules", "7200000")
+add_op("div", qty(E, "kwh", "10"), qty("Power", "kw", "2"), T, "seconds", "18000")
+add_op("div", qty(E, "kwh", "10"), qty(T, "hours", "5"), "Power", "kw", "2")
+add_op("mul", qty(E, "kwh", "10"), qty("EvEfficiency", "km_per_kwh", "6.5"),
+       DI, "meters", "65000")
+add_op("mul", qty("EvEfficiency", "km_per_kwh", "6.5"), qty(E, "kwh", "10"),
+       DI, "meters", "65000")
+add_op("div", qty(DI, "km", "65"), qty("EvEfficiency", "km_per_kwh", "6.5"),
+       E, "joules", "36000000")
+add_op("div", qty(DI, "km", "65"), qty(E, "kwh", "10"),
+       "EvEfficiency", "km_per_kwh", "6.5")
+add_op("div", qty(E, "kwh", "10"), qty(T, "seconds", "0"),
+       error="division_by_zero")
 
 # ---------------------------------------------------------------------------
 doc = {
