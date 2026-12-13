@@ -470,6 +470,74 @@ public:
 };
 
 
+class Voltage {
+private:
+    double m_volts;
+    static constexpr double MV_TO_VOLTS = 0.001;
+    static constexpr double KV_TO_VOLTS = 1000.0;
+
+    explicit Voltage(double volts) : m_volts(volts) {
+        if (!std::isfinite(volts)) {
+            throw std::invalid_argument("Voltage must be finite");
+        }
+        if (volts < 0.0) {
+            throw std::invalid_argument("Voltage must be non-negative");
+        }
+    }
+
+public:
+    static Voltage fromVolts(double v) { return Voltage(v); }
+    static Voltage fromMillivolts(double v) { return Voltage(v * MV_TO_VOLTS); }
+    static Voltage fromKilovolts(double v) { return Voltage(v * KV_TO_VOLTS); }
+
+    constexpr double toVolts() const noexcept { return m_volts; }
+    constexpr double toMillivolts() const noexcept { return m_volts / MV_TO_VOLTS; }
+    constexpr double toKilovolts() const noexcept { return m_volts / KV_TO_VOLTS; }
+
+    bool operator==(const Voltage& other) const noexcept { return m_volts == other.m_volts; }
+    bool operator!=(const Voltage& other) const noexcept { return m_volts != other.m_volts; }
+    bool operator<(const Voltage& other) const noexcept { return m_volts < other.m_volts; }
+    bool operator<=(const Voltage& other) const noexcept { return m_volts <= other.m_volts; }
+    bool operator>(const Voltage& other) const noexcept { return m_volts > other.m_volts; }
+    bool operator>=(const Voltage& other) const noexcept { return m_volts >= other.m_volts; }
+
+    friend std::ostream& operator<<(std::ostream& os, const Voltage& v) {
+        return os << v.m_volts << " V";
+    }
+};
+
+
+class Current {
+private:
+    double m_amps;
+    static constexpr double MA_TO_AMPS = 0.001;
+
+    explicit Current(double amps) : m_amps(amps) {
+        if (!std::isfinite(amps)) {
+            throw std::invalid_argument("Current must be finite");
+        }
+    }
+
+public:
+    static Current fromAmps(double v) { return Current(v); }
+    static Current fromMilliamps(double v) { return Current(v * MA_TO_AMPS); }
+
+    constexpr double toAmps() const noexcept { return m_amps; }
+    constexpr double toMilliamps() const noexcept { return m_amps / MA_TO_AMPS; }
+
+    bool operator==(const Current& other) const noexcept { return m_amps == other.m_amps; }
+    bool operator!=(const Current& other) const noexcept { return m_amps != other.m_amps; }
+    bool operator<(const Current& other) const noexcept { return m_amps < other.m_amps; }
+    bool operator<=(const Current& other) const noexcept { return m_amps <= other.m_amps; }
+    bool operator>(const Current& other) const noexcept { return m_amps > other.m_amps; }
+    bool operator>=(const Current& other) const noexcept { return m_amps >= other.m_amps; }
+
+    friend std::ostream& operator<<(std::ostream& os, const Current& c) {
+        return os << c.m_amps << " A";
+    }
+};
+
+
 class Volume {
 private:
     double m_liters;
@@ -652,6 +720,27 @@ inline EvEfficiency operator/(const Distance& d, const Energy& e) {
     return EvEfficiency::fromKmkWh(d.toKm() / e.toKwh());
 }
 
+// Voltage * Current = Power
+inline Power operator*(const Voltage& v, const Current& c) {
+    return Power::fromKw(v.toVolts() * c.toAmps() / 1000.0);
+}
+
+inline Power operator*(const Current& c, const Voltage& v) {
+    return v * c;
+}
+
+// Power / Voltage = Current
+inline Current operator/(const Power& p, const Voltage& v) {
+    if (v.toVolts() == 0.0) throw std::invalid_argument("Voltage cannot be zero");
+    return Current::fromAmps(p.toKw() * 1000.0 / v.toVolts());
+}
+
+// Power / Current = Voltage
+inline Voltage operator/(const Power& p, const Current& c) {
+    if (c.toAmps() == 0.0) throw std::invalid_argument("Current cannot be zero");
+    return Voltage::fromVolts(p.toKw() * 1000.0 / c.toAmps());
+}
+
 
 // --- Ratio (same dimension division -> scalar) ---
 
@@ -718,6 +807,16 @@ inline double operator/(const Volume& a, const Volume& b) {
 inline double operator/(const Energy& a, const Energy& b) {
     if (b.toJoules() == 0.0) throw std::invalid_argument("Energy cannot be zero");
     return a.toJoules() / b.toJoules();
+}
+
+inline double operator/(const Voltage& a, const Voltage& b) {
+    if (b.toVolts() == 0.0) throw std::invalid_argument("Voltage cannot be zero");
+    return a.toVolts() / b.toVolts();
+}
+
+inline double operator/(const Current& a, const Current& b) {
+    if (b.toAmps() == 0.0) throw std::invalid_argument("Current cannot be zero");
+    return a.toAmps() / b.toAmps();
 }
 
 // Acceleration - Acceleration
@@ -788,6 +887,26 @@ inline Energy operator-(const Energy& a, const Energy& b) {
 // Energy + Energy
 inline Energy operator+(const Energy& a, const Energy& b) {
     return Energy::fromJoules(a.toJoules() + b.toJoules());
+}
+
+// Voltage - Voltage
+inline Voltage operator-(const Voltage& a, const Voltage& b) {
+    return Voltage::fromVolts(a.toVolts() - b.toVolts());
+}
+
+// Voltage + Voltage
+inline Voltage operator+(const Voltage& a, const Voltage& b) {
+    return Voltage::fromVolts(a.toVolts() + b.toVolts());
+}
+
+// Current - Current
+inline Current operator-(const Current& a, const Current& b) {
+    return Current::fromAmps(a.toAmps() - b.toAmps());
+}
+
+// Current + Current
+inline Current operator+(const Current& a, const Current& b) {
+    return Current::fromAmps(a.toAmps() + b.toAmps());
 }
 
 // Speed - Speed
@@ -1047,6 +1166,34 @@ inline Energy operator*(double scalar, const Energy& e) {
 inline Energy operator/(const Energy& e, double scalar) {
     if (scalar == 0.0) throw std::invalid_argument("Division by zero");
     return Energy::fromJoules(e.toJoules() / scalar);
+}
+
+// Voltage * scalar / scalar * Voltage
+inline Voltage operator*(const Voltage& v, double scalar) {
+    return Voltage::fromVolts(v.toVolts() * scalar);
+}
+
+inline Voltage operator*(double scalar, const Voltage& v) {
+    return v * scalar;
+}
+
+inline Voltage operator/(const Voltage& v, double scalar) {
+    if (scalar == 0.0) throw std::invalid_argument("Division by zero");
+    return Voltage::fromVolts(v.toVolts() / scalar);
+}
+
+// Current * scalar / scalar * Current
+inline Current operator*(const Current& c, double scalar) {
+    return Current::fromAmps(c.toAmps() * scalar);
+}
+
+inline Current operator*(double scalar, const Current& c) {
+    return c * scalar;
+}
+
+inline Current operator/(const Current& c, double scalar) {
+    if (scalar == 0.0) throw std::invalid_argument("Division by zero");
+    return Current::fromAmps(c.toAmps() / scalar);
 }
 
 // Torque * scalar / scalar * Torque
