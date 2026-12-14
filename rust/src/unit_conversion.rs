@@ -16,10 +16,10 @@
 
 // Sign policy (identical in all language implementations, not configurable;
 // see README "Sign policy"):
-//   Non-negative (>= 0): Speed, Mass, Distance, Pressure, Power, Torque, Volume, Time, Energy
+//   Non-negative (>= 0): Speed, Mass, Distance, Pressure, Power, Torque, Volume, Time, Energy, Voltage
 //   Strictly positive (> 0): Efficiency, EvEfficiency
 //   Lower-bounded: Temperature >= -273.15 C (absolute zero)
-//   Signed (finite only): Acceleration, Angle
+//   Signed (finite only): Acceleration, Angle, Current
 
 // --- Speed
 
@@ -492,6 +492,73 @@ impl std::fmt::Display for Energy {
     }
 }
 
+// --- Voltage
+
+#[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
+pub struct Voltage { volts: f64 }
+
+impl Voltage {
+    const MV_TO_VOLTS: f64 = 0.001;
+    const KV_TO_VOLTS: f64 = 1000.0;
+
+    fn new(v: f64) -> Self {
+        if v.is_nan() || v < 0.0 || v.is_infinite() {
+            panic!("Voltage must be a non-negative finite number");
+        }
+        Self { volts: v }
+    }
+
+    pub fn from_volts(v: f64) -> Self { Self::new(v) }
+    pub fn from_millivolts(v: f64) -> Self { Self::new(v * Self::MV_TO_VOLTS) }
+    pub fn from_kilovolts(v: f64) -> Self { Self::new(v * Self::KV_TO_VOLTS) }
+
+    pub fn to_volts(&self) -> f64 { self.volts }
+    pub fn to_millivolts(&self) -> f64 { self.volts / Self::MV_TO_VOLTS }
+    pub fn to_kilovolts(&self) -> f64 { self.volts / Self::KV_TO_VOLTS }
+
+    pub fn compare_to(&self, other: &Voltage) -> std::cmp::Ordering {
+        self.volts.partial_cmp(&other.volts).unwrap_or(std::cmp::Ordering::Equal)
+    }
+}
+
+impl std::fmt::Display for Voltage {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{} V", self.volts)
+    }
+}
+
+// --- Current
+
+#[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
+pub struct Current { amps: f64 }
+
+impl Current {
+    const MA_TO_AMPS: f64 = 0.001;
+
+    fn new(v: f64) -> Self {
+        if v.is_nan() || v.is_infinite() {
+            panic!("Current must be a finite number");
+        }
+        Self { amps: v }
+    }
+
+    pub fn from_amps(v: f64) -> Self { Self::new(v) }
+    pub fn from_milliamps(v: f64) -> Self { Self::new(v * Self::MA_TO_AMPS) }
+
+    pub fn to_amps(&self) -> f64 { self.amps }
+    pub fn to_milliamps(&self) -> f64 { self.amps / Self::MA_TO_AMPS }
+
+    pub fn compare_to(&self, other: &Current) -> std::cmp::Ordering {
+        self.amps.partial_cmp(&other.amps).unwrap_or(std::cmp::Ordering::Equal)
+    }
+}
+
+impl std::fmt::Display for Current {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{} A", self.amps)
+    }
+}
+
 // --- Volume
 
 #[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
@@ -714,6 +781,143 @@ impl std::ops::Div<Energy> for Distance {
             panic!("Energy cannot be zero");
         }
         EvEfficiency::from_km_per_kwh(self.to_km() / rhs.to_kwh())
+    }
+}
+
+// Voltage Add / Sub
+impl std::ops::Sub for Voltage {
+    type Output = Voltage;
+    fn sub(self, rhs: Voltage) -> Self::Output {
+        Voltage::from_volts(self.to_volts() - rhs.to_volts())
+    }
+}
+
+impl std::ops::Add for Voltage {
+    type Output = Voltage;
+    fn add(self, rhs: Voltage) -> Self::Output {
+        Voltage::from_volts(self.to_volts() + rhs.to_volts())
+    }
+}
+
+// Voltage * Scalar
+impl std::ops::Mul<f64> for Voltage {
+    type Output = Voltage;
+    fn mul(self, rhs: f64) -> Self::Output {
+        Voltage::from_volts(self.to_volts() * rhs)
+    }
+}
+
+impl std::ops::Mul<Voltage> for f64 {
+    type Output = Voltage;
+    fn mul(self, rhs: Voltage) -> Self::Output {
+        rhs * self
+    }
+}
+
+// Voltage / Scalar
+impl std::ops::Div<f64> for Voltage {
+    type Output = Voltage;
+    fn div(self, rhs: f64) -> Self::Output {
+        if rhs == 0.0 { panic!("Division by zero"); }
+        Voltage::from_volts(self.to_volts() / rhs)
+    }
+}
+
+// Voltage / Voltage = Scalar (f64)
+impl std::ops::Div<Voltage> for Voltage {
+    type Output = f64;
+    fn div(self, rhs: Voltage) -> Self::Output {
+        if rhs.to_volts() == 0.0 {
+            panic!("Voltage cannot be zero");
+        }
+        self.to_volts() / rhs.to_volts()
+    }
+}
+
+// Current Add / Sub
+impl std::ops::Sub for Current {
+    type Output = Current;
+    fn sub(self, rhs: Current) -> Self::Output {
+        Current::from_amps(self.to_amps() - rhs.to_amps())
+    }
+}
+
+impl std::ops::Add for Current {
+    type Output = Current;
+    fn add(self, rhs: Current) -> Self::Output {
+        Current::from_amps(self.to_amps() + rhs.to_amps())
+    }
+}
+
+// Current * Scalar
+impl std::ops::Mul<f64> for Current {
+    type Output = Current;
+    fn mul(self, rhs: f64) -> Self::Output {
+        Current::from_amps(self.to_amps() * rhs)
+    }
+}
+
+impl std::ops::Mul<Current> for f64 {
+    type Output = Current;
+    fn mul(self, rhs: Current) -> Self::Output {
+        rhs * self
+    }
+}
+
+// Current / Scalar
+impl std::ops::Div<f64> for Current {
+    type Output = Current;
+    fn div(self, rhs: f64) -> Self::Output {
+        if rhs == 0.0 { panic!("Division by zero"); }
+        Current::from_amps(self.to_amps() / rhs)
+    }
+}
+
+// Current / Current = Scalar (f64)
+impl std::ops::Div<Current> for Current {
+    type Output = f64;
+    fn div(self, rhs: Current) -> Self::Output {
+        if rhs.to_amps() == 0.0 {
+            panic!("Current cannot be zero");
+        }
+        self.to_amps() / rhs.to_amps()
+    }
+}
+
+// Voltage * Current = Power
+impl std::ops::Mul<Current> for Voltage {
+    type Output = Power;
+    fn mul(self, rhs: Current) -> Self::Output {
+        Power::from_kw(self.to_volts() * rhs.to_amps() / 1000.0)
+    }
+}
+
+impl std::ops::Mul<Voltage> for Current {
+    type Output = Power;
+    fn mul(self, rhs: Voltage) -> Self::Output {
+        rhs * self
+    }
+}
+
+// Power / Voltage = Current
+impl std::ops::Div<Voltage> for Power {
+    type Output = Current;
+    fn div(self, rhs: Voltage) -> Self::Output {
+        if rhs.to_volts() == 0.0 {
+            panic!("Voltage cannot be zero");
+        }
+        Current::from_amps(self.to_kw() * 1000.0 / rhs.to_volts())
+    }
+}
+
+// Power / Current = Voltage
+impl std::ops::Div<Current> for Power {
+    type Output = Voltage;
+    fn div(self, rhs: Current) -> Self::Output {
+        if rhs.to_amps() == 0.0 {
+            panic!("Current cannot be zero");
+        }
+        Voltage::from_volts(self.to_kw() * 1000.0 / rhs.to_amps())
     }
 }
 
