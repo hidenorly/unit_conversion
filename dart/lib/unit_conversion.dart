@@ -16,10 +16,10 @@
 
 // Sign policy (identical in all language implementations, not configurable;
 // see README "Sign policy"):
-//   Non-negative (>= 0): Speed, Mass, Distance, Pressure, Power, Torque, Volume, Time, Energy
+//   Non-negative (>= 0): Speed, Mass, Distance, Pressure, Power, Torque, Volume, Time, Energy, Voltage
 //   Strictly positive (> 0): Efficiency, EvEfficiency
 //   Lower-bounded: Temperature >= -273.15 C (absolute zero)
-//   Signed (finite only): Acceleration, Angle
+//   Signed (finite only): Acceleration, Angle, Current
 
 import 'dart:math' as math;
 
@@ -483,6 +483,79 @@ class Energy implements Comparable<Energy> {
 }
 
 
+class Voltage implements Comparable<Voltage> {
+  final double _volts;
+  static const double _mvToVolts = 0.001;
+  static const double _kvToVolts = 1000.0;
+
+  Voltage._(this._volts) {
+    if (_volts.isNaN || _volts < 0 || _volts.isInfinite) {
+      throw ArgumentError('Voltage must be a non-negative finite number');
+    }
+  }
+
+  Voltage.fromVolts(double v) : this._(v);
+  Voltage.fromMillivolts(double v) : this._(v * _mvToVolts);
+  Voltage.fromKilovolts(double v) : this._(v * _kvToVolts);
+
+  double get toVolts => _volts;
+  double get toMillivolts => _volts / _mvToVolts;
+  double get toKilovolts => _volts / _kvToVolts;
+
+  @override
+  int compareTo(Voltage other) => _volts.compareTo(other._volts);
+
+  @override
+  bool operator ==(Object other) => other is Voltage && _volts == other._volts;
+
+  @override
+  int get hashCode => _volts.hashCode;
+
+  bool operator <(Voltage other) => _volts < other._volts;
+  bool operator <=(Voltage other) => _volts <= other._volts;
+  bool operator >(Voltage other) => _volts > other._volts;
+  bool operator >=(Voltage other) => _volts >= other._volts;
+
+  @override
+  String toString() => '$_volts V';
+}
+
+
+class Current implements Comparable<Current> {
+  final double _amps;
+  static const double _maToAmps = 0.001;
+
+  Current._(this._amps) {
+    if (_amps.isNaN || _amps.isInfinite) {
+      throw ArgumentError('Current must be a finite number');
+    }
+  }
+
+  Current.fromAmps(double v) : this._(v);
+  Current.fromMilliamps(double v) : this._(v * _maToAmps);
+
+  double get toAmps => _amps;
+  double get toMilliamps => _amps / _maToAmps;
+
+  @override
+  int compareTo(Current other) => _amps.compareTo(other._amps);
+
+  @override
+  bool operator ==(Object other) => other is Current && _amps == other._amps;
+
+  @override
+  int get hashCode => _amps.hashCode;
+
+  bool operator <(Current other) => _amps < other._amps;
+  bool operator <=(Current other) => _amps <= other._amps;
+  bool operator >(Current other) => _amps > other._amps;
+  bool operator >=(Current other) => _amps >= other._amps;
+
+  @override
+  String toString() => '$_amps A';
+}
+
+
 class Volume implements Comparable<Volume> {
   final double _l;
   static const double _usGal = 3.785411784;
@@ -920,6 +993,18 @@ extension PowerOps on Power {
         throw ArgumentError('Power cannot be zero');
       }
       return this.toKw / other.toKw;
+    } else if (other is Voltage) {
+      if (other.toVolts == 0.0) {
+        throw ArgumentError('Voltage cannot be zero');
+      }
+      return Current.fromAmps(
+          this.toKw * 1000.0 / other.toVolts);
+    } else if (other is Current) {
+      if (other.toAmps == 0.0) {
+        throw ArgumentError('Current cannot be zero');
+      }
+      return Voltage.fromVolts(
+          this.toKw * 1000.0 / other.toAmps);
     } else if (other is num) {
       if (other.toDouble() == 0.0) {
         throw ArgumentError('Division by zero');
@@ -1141,6 +1226,91 @@ extension NumToEnergyMul on num {
         energy.toJoules * this.toDouble());
   }
 }
+
+extension VoltageOps on Voltage {
+  Voltage operator +(Voltage other) =>
+      Voltage.fromVolts(this.toVolts + other.toVolts);
+
+  Voltage operator -(Voltage other) =>
+      Voltage.fromVolts(this.toVolts - other.toVolts);
+
+  dynamic operator *(dynamic other) {
+    if (other is num) {
+      return Voltage.fromVolts(
+          this.toVolts * other.toDouble());
+    } else if (other is Current) {
+      return Power.fromKw(
+          this.toVolts * other.toAmps / 1000.0);
+    }
+    throw ArgumentError('Unsupported type for multiplication');
+  }
+
+  dynamic operator /(dynamic other) {
+    if (other is Voltage) {
+      if (other.toVolts == 0.0) {
+        throw ArgumentError('Voltage cannot be zero');
+      }
+      return this.toVolts / other.toVolts;
+    } else if (other is num) {
+      if (other.toDouble() == 0.0) {
+        throw ArgumentError('Division by zero');
+      }
+      return Voltage.fromVolts(
+          this.toVolts / other.toDouble());
+    }
+    throw ArgumentError('Unsupported type for division');
+  }
+}
+
+extension NumToVoltageMul on num {
+  Voltage operator *(Voltage voltage) {
+    return Voltage.fromVolts(
+        voltage.toVolts * this.toDouble());
+  }
+}
+
+extension CurrentOps on Current {
+  Current operator +(Current other) =>
+      Current.fromAmps(this.toAmps + other.toAmps);
+
+  Current operator -(Current other) =>
+      Current.fromAmps(this.toAmps - other.toAmps);
+
+  dynamic operator *(dynamic other) {
+    if (other is num) {
+      return Current.fromAmps(
+          this.toAmps * other.toDouble());
+    } else if (other is Voltage) {
+      return Power.fromKw(
+          other.toVolts * this.toAmps / 1000.0);
+    }
+    throw ArgumentError('Unsupported type for multiplication');
+  }
+
+  dynamic operator /(dynamic other) {
+    if (other is Current) {
+      if (other.toAmps == 0.0) {
+        throw ArgumentError('Current cannot be zero');
+      }
+      return this.toAmps / other.toAmps;
+    } else if (other is num) {
+      if (other.toDouble() == 0.0) {
+        throw ArgumentError('Division by zero');
+      }
+      return Current.fromAmps(
+          this.toAmps / other.toDouble());
+    }
+    throw ArgumentError('Unsupported type for division');
+  }
+}
+
+extension NumToCurrentMul on num {
+  Current operator *(Current current) {
+    return Current.fromAmps(
+        current.toAmps * this.toDouble());
+  }
+}
+
 
 
 
