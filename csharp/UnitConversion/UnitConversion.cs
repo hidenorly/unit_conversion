@@ -16,10 +16,10 @@
 
 // Sign policy (identical in all language implementations, not configurable;
 // see README "Sign policy"):
-//   Non-negative (>= 0): Speed, Mass, Distance, Pressure, Power, Torque, Volume, Time, Energy
+//   Non-negative (>= 0): Speed, Mass, Distance, Pressure, Power, Torque, Volume, Time, Energy, Voltage
 //   Strictly positive (> 0): Efficiency, EvEfficiency
 //   Lower-bounded: Temperature >= -273.15 C (absolute zero)
-//   Signed (finite only): Acceleration, Angle
+//   Signed (finite only): Acceleration, Angle, Current
 
 using System;
 
@@ -398,6 +398,18 @@ namespace UnitConversion
             return a.m_kw / b.m_kw;
         }
 
+        public static Current operator /(Power p, Voltage v)
+        {
+            if (v.ToVolts() == 0.0) throw new ArgumentException("Voltage cannot be zero");
+            return Current.FromAmps(p.m_kw * 1000.0 / v.ToVolts());
+        }
+
+        public static Voltage operator /(Power p, Current c)
+        {
+            if (c.ToAmps() == 0.0) throw new ArgumentException("Current cannot be zero");
+            return Voltage.FromVolts(p.m_kw * 1000.0 / c.ToAmps());
+        }
+
         public bool Equals(Power other) => m_kw.Equals(other.m_kw);
         public override bool Equals(object? obj) => obj is Power other && Equals(other);
         public override int GetHashCode() => m_kw.GetHashCode();
@@ -753,6 +765,129 @@ namespace UnitConversion
         public static bool operator >(Energy left, Energy right) => left.CompareTo(right) > 0;
         public static bool operator <=(Energy left, Energy right) => left.CompareTo(right) <= 0;
         public static bool operator >=(Energy left, Energy right) => left.CompareTo(right) >= 0;
+    }
+
+    public readonly struct Voltage : IEquatable<Voltage>, IComparable<Voltage>
+    {
+        private readonly double m_volts;
+        private const double MvToVolts = 0.001;
+        private const double KvToVolts = 1000.0;
+
+        private Voltage(double volts)
+        {
+            if (double.IsNaN(volts) || double.IsInfinity(volts) || volts < 0.0)
+                throw new ArgumentException("Voltage must be a valid non-negative number");
+            m_volts = volts;
+        }
+
+        public static Voltage FromVolts(double v) => new Voltage(v);
+        public static Voltage FromMillivolts(double v) => new Voltage(v * MvToVolts);
+        public static Voltage FromKilovolts(double v) => new Voltage(v * KvToVolts);
+
+        public double ToVolts() => m_volts;
+        public double ToMillivolts() => m_volts / MvToVolts;
+        public double ToKilovolts() => m_volts / KvToVolts;
+
+        public override string ToString() => $"{ToVolts()} V";
+
+        public static Voltage operator +(Voltage a, Voltage b) =>
+            FromVolts(a.m_volts + b.m_volts);
+
+        public static Voltage operator -(Voltage a, Voltage b) =>
+            FromVolts(a.m_volts - b.m_volts);
+
+        public static Voltage operator *(Voltage v, double scalar) =>
+            FromVolts(v.m_volts * scalar);
+
+        public static Voltage operator *(double scalar, Voltage v) =>
+            FromVolts(v.m_volts * scalar);
+
+        public static Voltage operator /(Voltage v, double scalar)
+        {
+            if (scalar == 0.0) throw new ArgumentException("Scalar cannot be zero");
+            return FromVolts(v.m_volts / scalar);
+        }
+
+        public static double operator /(Voltage a, Voltage b)
+        {
+            if (b.ToVolts() == 0.0) throw new ArgumentException("Voltage cannot be zero");
+            return a.m_volts / b.m_volts;
+        }
+
+        public static Power operator *(Voltage v, Current c) =>
+            Power.FromKw(v.m_volts * c.ToAmps() / 1000.0);
+
+        public bool Equals(Voltage other) => m_volts.Equals(other.m_volts);
+        public override bool Equals(object? obj) => obj is Voltage other && Equals(other);
+        public override int GetHashCode() => m_volts.GetHashCode();
+        public int CompareTo(Voltage other) => m_volts.CompareTo(other.m_volts);
+
+        public static bool operator ==(Voltage left, Voltage right) => left.Equals(right);
+        public static bool operator !=(Voltage left, Voltage right) => !left.Equals(right);
+        public static bool operator <(Voltage left, Voltage right) => left.CompareTo(right) < 0;
+        public static bool operator >(Voltage left, Voltage right) => left.CompareTo(right) > 0;
+        public static bool operator <=(Voltage left, Voltage right) => left.CompareTo(right) <= 0;
+        public static bool operator >=(Voltage left, Voltage right) => left.CompareTo(right) >= 0;
+    }
+
+    public readonly struct Current : IEquatable<Current>, IComparable<Current>
+    {
+        private readonly double m_amps;
+        private const double MaToAmps = 0.001;
+
+        private Current(double amps)
+        {
+            if (double.IsNaN(amps) || double.IsInfinity(amps))
+                throw new ArgumentException("Current must be a valid finite number");
+            m_amps = amps;
+        }
+
+        public static Current FromAmps(double v) => new Current(v);
+        public static Current FromMilliamps(double v) => new Current(v * MaToAmps);
+
+        public double ToAmps() => m_amps;
+        public double ToMilliamps() => m_amps / MaToAmps;
+
+        public override string ToString() => $"{ToAmps()} A";
+
+        public static Current operator +(Current a, Current b) =>
+            FromAmps(a.m_amps + b.m_amps);
+
+        public static Current operator -(Current a, Current b) =>
+            FromAmps(a.m_amps - b.m_amps);
+
+        public static Current operator *(Current c, double scalar) =>
+            FromAmps(c.m_amps * scalar);
+
+        public static Current operator *(double scalar, Current c) =>
+            FromAmps(c.m_amps * scalar);
+
+        public static Current operator /(Current c, double scalar)
+        {
+            if (scalar == 0.0) throw new ArgumentException("Scalar cannot be zero");
+            return FromAmps(c.m_amps / scalar);
+        }
+
+        public static double operator /(Current a, Current b)
+        {
+            if (b.ToAmps() == 0.0) throw new ArgumentException("Current cannot be zero");
+            return a.m_amps / b.m_amps;
+        }
+
+        public static Power operator *(Current c, Voltage v) =>
+            Power.FromKw(v.ToVolts() * c.m_amps / 1000.0);
+
+        public bool Equals(Current other) => m_amps.Equals(other.m_amps);
+        public override bool Equals(object? obj) => obj is Current other && Equals(other);
+        public override int GetHashCode() => m_amps.GetHashCode();
+        public int CompareTo(Current other) => m_amps.CompareTo(other.m_amps);
+
+        public static bool operator ==(Current left, Current right) => left.Equals(right);
+        public static bool operator !=(Current left, Current right) => !left.Equals(right);
+        public static bool operator <(Current left, Current right) => left.CompareTo(right) < 0;
+        public static bool operator >(Current left, Current right) => left.CompareTo(right) > 0;
+        public static bool operator <=(Current left, Current right) => left.CompareTo(right) <= 0;
+        public static bool operator >=(Current left, Current right) => left.CompareTo(right) >= 0;
     }
 
     public readonly struct Volume : IEquatable<Volume>, IComparable<Volume>
