@@ -16,10 +16,10 @@
 
 -- Sign policy (identical in all language implementations, not configurable;
 -- see README "Sign policy"):
---   Non-negative (>= 0): Speed, Mass, Distance, Pressure, Power, Torque, Volume, Time, Energy
+--   Non-negative (>= 0): Speed, Mass, Distance, Pressure, Power, Torque, Volume, Time, Energy, Voltage
 --   Strictly positive (> 0): Efficiency, EvEfficiency
 --   Lower-bounded: Temperature >= -273.15 C (absolute zero)
---   Signed (finite only): Acceleration, Angle
+--   Signed (finite only): Acceleration, Angle, Current
 
 local M = {}
 M.VERSION = "1.0.0"
@@ -107,6 +107,10 @@ create_value = function(cls, value)
         return M.EvEfficiency.fromKmkWh(value)
     elseif cls == M.Energy then
         return M.Energy.fromJoules(value)
+    elseif cls == M.Voltage then
+        return M.Voltage.fromVolts(value)
+    elseif cls == M.Current then
+        return M.Current.fromAmps(value)
     elseif cls == M.Volume then
         return M.Volume.fromLiters(value)
     elseif cls == M.Time then
@@ -362,6 +366,22 @@ M.Power.__mul = function(a, b)
     error("Invalid multiplication")
 end
 
+M.Power.__div = function(a, b)
+    local meta_a = getmetatable(a)
+    local meta_b = getmetatable(b)
+    if meta_a == M.Power and meta_b == M.Voltage then
+        if b.val == 0 then error("Voltage cannot be zero") end
+        return M.Current.fromAmps(a.val * 1000.0 / b.val)
+    elseif meta_a == M.Power and meta_b == M.Current then
+        if b.val == 0 then error("Current cannot be zero") end
+        return M.Voltage.fromVolts(a.val * 1000.0 / b.val)
+    elseif meta_a == M.Power and type(b) == "number" then
+        if b == 0 then error("Division by zero") end
+        return M.Power.fromKw(a.val / b)
+    end
+    error("Invalid division")
+end
+
 
 -- Torque
 M.Torque = setup_meta(create_class("Torque"))
@@ -536,6 +556,85 @@ M.Energy.__div = function(a, b)
     elseif meta_a == M.Energy and type(b) == "number" then
         if b == 0 then error("Division by zero") end
         return M.Energy.fromJoules(a.val / b)
+    end
+    error("Invalid division")
+end
+
+
+-- Voltage
+M.Voltage = setup_meta(create_class("Voltage"))
+function M.Voltage.fromVolts(v)
+    check(v, "Voltage")
+    if v < 0 then error("Voltage must be non-negative") end
+    return setmetatable({val = v}, M.Voltage)
+end
+function M.Voltage.fromMillivolts(v) return M.Voltage.fromVolts(v * 0.001) end
+function M.Voltage.fromKilovolts(v) return M.Voltage.fromVolts(v * 1000.0) end
+function M.Voltage:toVolts() return self.val end
+function M.Voltage:toMillivolts() return self.val / 0.001 end
+function M.Voltage:toKilovolts() return self.val / 1000.0 end
+
+M.Voltage.__mul = function(a, b)
+    local meta_a = getmetatable(a)
+    local meta_b = getmetatable(b)
+    if meta_a == M.Voltage and meta_b == M.Current then
+        return M.Power.fromKw(a.val * b.val / 1000.0)
+    elseif meta_a == M.Current and meta_b == M.Voltage then
+        return M.Power.fromKw(b.val * a.val / 1000.0)
+    elseif meta_a == M.Voltage and type(b) == "number" then
+        return M.Voltage.fromVolts(a.val * b)
+    elseif type(a) == "number" and meta_b == M.Voltage then
+        return M.Voltage.fromVolts(a * b.val)
+    end
+    error("Invalid multiplication")
+end
+
+M.Voltage.__div = function(a, b)
+    local meta_a = getmetatable(a)
+    local meta_b = getmetatable(b)
+    if meta_a == M.Voltage and meta_b == M.Voltage then
+        if b.val == 0 then error("Voltage cannot be zero") end
+        return a.val / b.val
+    elseif meta_a == M.Voltage and type(b) == "number" then
+        if b == 0 then error("Division by zero") end
+        return M.Voltage.fromVolts(a.val / b)
+    end
+    error("Invalid division")
+end
+
+-- Current
+M.Current = setup_meta(create_class("Current"))
+function M.Current.fromAmps(v)
+    return setmetatable({val = check(v, "Current")}, M.Current)
+end
+function M.Current.fromMilliamps(v) return M.Current.fromAmps(v * 0.001) end
+function M.Current:toAmps() return self.val end
+function M.Current:toMilliamps() return self.val / 0.001 end
+
+M.Current.__mul = function(a, b)
+    local meta_a = getmetatable(a)
+    local meta_b = getmetatable(b)
+    if meta_a == M.Current and meta_b == M.Voltage then
+        return M.Power.fromKw(b.val * a.val / 1000.0)
+    elseif meta_a == M.Voltage and meta_b == M.Current then
+        return M.Power.fromKw(a.val * b.val / 1000.0)
+    elseif meta_a == M.Current and type(b) == "number" then
+        return M.Current.fromAmps(a.val * b)
+    elseif type(a) == "number" and meta_b == M.Current then
+        return M.Current.fromAmps(a * b.val)
+    end
+    error("Invalid multiplication")
+end
+
+M.Current.__div = function(a, b)
+    local meta_a = getmetatable(a)
+    local meta_b = getmetatable(b)
+    if meta_a == M.Current and meta_b == M.Current then
+        if b.val == 0 then error("Current cannot be zero") end
+        return a.val / b.val
+    elseif meta_a == M.Current and type(b) == "number" then
+        if b == 0 then error("Division by zero") end
+        return M.Current.fromAmps(a.val / b)
     end
     error("Invalid division")
 end
