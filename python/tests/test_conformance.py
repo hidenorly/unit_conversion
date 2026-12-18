@@ -27,8 +27,8 @@ import os
 import unittest
 
 from unit_conversion import (
-    Acceleration, Angle, Distance, Efficiency, Energy, EvEfficiency, Mass,
-    Power, Pressure, Speed, Temperature, Time, Torque, Volume,
+    Acceleration, Angle, Current, Distance, Efficiency, Energy, EvEfficiency,
+    Mass, Power, Pressure, Speed, Temperature, Time, Torque, Voltage, Volume,
 )
 
 
@@ -85,6 +85,11 @@ DISPATCH = {
     "Energy": {"joules": (Energy.from_joules, "to_joules"),
                "wh": (Energy.from_wh, "to_wh"),
                "kwh": (Energy.from_kwh, "to_kwh")},
+    "Voltage": {"volts": (Voltage.from_volts, "to_volts"),
+                "millivolts": (Voltage.from_millivolts, "to_millivolts"),
+                "kilovolts": (Voltage.from_kilovolts, "to_kilovolts")},
+    "Current": {"amps": (Current.from_amps, "to_amps"),
+                "milliamps": (Current.from_milliamps, "to_milliamps")},
     "EvEfficiency": {"km_per_kwh": (EvEfficiency.from_km_per_kwh, "to_km_per_kwh"),
                      "wh_per_km": (EvEfficiency.from_wh_per_km, "to_wh_per_km"),
                      "kwh_per_100km": (EvEfficiency.from_kwh_per_100km, "to_kwh_per_100km"),

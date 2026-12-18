@@ -16,10 +16,10 @@
 
 # Sign policy (identical in all language implementations, not configurable;
 # see README "Sign policy"):
-#   Non-negative (>= 0): Speed, Mass, Distance, Pressure, Power, Torque, Volume, Time, Energy
+#   Non-negative (>= 0): Speed, Mass, Distance, Pressure, Power, Torque, Volume, Time, Energy, Voltage
 #   Strictly positive (> 0): Efficiency, EvEfficiency
 #   Lower-bounded: Temperature >= -273.15 C (absolute zero)
-#   Signed (finite only): Acceleration, Angle
+#   Signed (finite only): Acceleration, Angle, Current
 
 import math
 from functools import total_ordering
@@ -599,6 +599,14 @@ class Power:
             if other.to_kw == 0:
                 raise ValueError("Power cannot be zero")
             return self.to_kw / other.to_kw
+        elif isinstance(other, Voltage):
+            if other.to_volts == 0:
+                raise ValueError("Voltage cannot be zero")
+            return Current.from_amps(self.to_kw * 1000.0 / other.to_volts)
+        elif isinstance(other, Current):
+            if other.to_amps == 0:
+                raise ValueError("Current cannot be zero")
+            return Voltage.from_volts(self.to_kw * 1000.0 / other.to_amps)
         elif isinstance(other, (int, float)):
             if other == 0:
                 raise ValueError("Division by zero")
@@ -1119,6 +1127,181 @@ class Energy:
 
     def __repr__(self):
         return f"{self._joules} J"
+
+
+@total_ordering
+class Voltage:
+    _MV_TO_VOLTS = 0.001
+    _KV_TO_VOLTS = 1000.0
+
+    def __init__(self, volts: float):
+        if math.isnan(volts) or volts < 0 or math.isinf(volts):
+            raise ValueError(f"Voltage must be a non-negative finite number: {volts}")
+        self._volts = volts
+
+    @classmethod
+    def from_volts(cls, v):
+        return cls(v)
+
+    @classmethod
+    def from_millivolts(cls, v):
+        return cls(v * cls._MV_TO_VOLTS)
+
+    @classmethod
+    def from_kilovolts(cls, v):
+        return cls(v * cls._KV_TO_VOLTS)
+
+    @property
+    def to_volts(self):
+        return self._volts
+
+    @property
+    def to_millivolts(self):
+        return self._volts / self._MV_TO_VOLTS
+
+    @property
+    def to_kilovolts(self):
+        return self._volts / self._KV_TO_VOLTS
+
+    def compare_to(self, other: 'Voltage') -> int:
+        if not isinstance(other, Voltage):
+            raise TypeError("Comparison requires a Voltage instance")
+        if self._volts < other._volts:
+            return -1
+        elif self._volts > other._volts:
+            return 1
+        return 0
+
+    def __eq__(self, other):
+        if not isinstance(other, Voltage):
+            return NotImplemented
+        return self._volts == other._volts
+
+    def __lt__(self, other):
+        if not isinstance(other, Voltage):
+            return NotImplemented
+        return self._volts < other._volts
+
+    def __add__(self, other: 'Voltage') -> 'Voltage':
+        if not isinstance(other, Voltage):
+            return NotImplemented
+        return Voltage.from_volts(self.to_volts + other.to_volts)
+
+    def __sub__(self, other: 'Voltage') -> 'Voltage':
+        if not isinstance(other, Voltage):
+            return NotImplemented
+        return Voltage.from_volts(self.to_volts - other.to_volts)
+
+    def __mul__(self, other):
+        if isinstance(other, (int, float)):
+            return Voltage.from_volts(self.to_volts * other)
+        elif isinstance(other, Current):
+            return Power.from_kw(self.to_volts * other.to_amps / 1000.0)
+        return NotImplemented
+
+    def __rmul__(self, other):
+        if isinstance(other, (int, float)):
+            return self.__mul__(other)
+        elif isinstance(other, Current):
+            return self.__mul__(other)
+        return NotImplemented
+
+    def __truediv__(self, other):
+        if isinstance(other, Voltage):
+            if other.to_volts == 0:
+                raise ValueError("Voltage cannot be zero")
+            return self.to_volts / other.to_volts
+        elif isinstance(other, (int, float)):
+            if other == 0:
+                raise ValueError("Division by zero")
+            return Voltage.from_volts(self.to_volts / other)
+        return NotImplemented
+
+    def __repr__(self):
+        return f"{self._volts} V"
+
+
+@total_ordering
+class Current:
+    _MA_TO_AMPS = 0.001
+
+    def __init__(self, amps: float):
+        if math.isnan(amps) or math.isinf(amps):
+            raise ValueError(f"Current must be a finite number: {amps}")
+        self._amps = amps
+
+    @classmethod
+    def from_amps(cls, v):
+        return cls(v)
+
+    @classmethod
+    def from_milliamps(cls, v):
+        return cls(v * cls._MA_TO_AMPS)
+
+    @property
+    def to_amps(self):
+        return self._amps
+
+    @property
+    def to_milliamps(self):
+        return self._amps / self._MA_TO_AMPS
+
+    def compare_to(self, other: 'Current') -> int:
+        if not isinstance(other, Current):
+            raise TypeError("Comparison requires a Current instance")
+        if self._amps < other._amps:
+            return -1
+        elif self._amps > other._amps:
+            return 1
+        return 0
+
+    def __eq__(self, other):
+        if not isinstance(other, Current):
+            return NotImplemented
+        return self._amps == other._amps
+
+    def __lt__(self, other):
+        if not isinstance(other, Current):
+            return NotImplemented
+        return self._amps < other._amps
+
+    def __add__(self, other: 'Current') -> 'Current':
+        if not isinstance(other, Current):
+            return NotImplemented
+        return Current.from_amps(self.to_amps + other.to_amps)
+
+    def __sub__(self, other: 'Current') -> 'Current':
+        if not isinstance(other, Current):
+            return NotImplemented
+        return Current.from_amps(self.to_amps - other.to_amps)
+
+    def __mul__(self, other):
+        if isinstance(other, (int, float)):
+            return Current.from_amps(self.to_amps * other)
+        elif isinstance(other, Voltage):
+            return Power.from_kw(other.to_volts * self.to_amps / 1000.0)
+        return NotImplemented
+
+    def __rmul__(self, other):
+        if isinstance(other, (int, float)):
+            return self.__mul__(other)
+        elif isinstance(other, Voltage):
+            return self.__mul__(other)
+        return NotImplemented
+
+    def __truediv__(self, other):
+        if isinstance(other, Current):
+            if other.to_amps == 0:
+                raise ValueError("Current cannot be zero")
+            return self.to_amps / other.to_amps
+        elif isinstance(other, (int, float)):
+            if other == 0:
+                raise ValueError("Division by zero")
+            return Current.from_amps(self.to_amps / other)
+        return NotImplemented
+
+    def __repr__(self):
+        return f"{self._amps} A"
 
 
 @total_ordering
