@@ -15,10 +15,10 @@
 
 # Sign policy (identical in all language implementations, not configurable;
 # see README "Sign policy"):
-#   Non-negative (>= 0): Speed, Mass, Distance, Pressure, Power, Torque, Volume, Time, Energy
+#   Non-negative (>= 0): Speed, Mass, Distance, Pressure, Power, Torque, Volume, Time, Energy, Voltage
 #   Strictly positive (> 0): Efficiency, EvEfficiency
 #   Lower-bounded: Temperature >= -273.15 C (absolute zero)
-#   Signed (finite only): Acceleration, Angle
+#   Signed (finite only): Acceleration, Angle, Current
 
 UNIT_CONVERSION_VERSION = "1.0.0"
 
@@ -641,6 +641,12 @@ class Power
     when Power
       raise ArgumentError, "Division by zero" if other.to_kw == 0
       return self.to_kw / other.to_kw
+    when Voltage
+      raise ArgumentError, "Division by zero" if other.to_volts == 0
+      return Current.from_amps(self.to_kw * 1000.0 / other.to_volts)
+    when Current
+      raise ArgumentError, "Division by zero" if other.to_amps == 0
+      return Voltage.from_volts(self.to_kw * 1000.0 / other.to_amps)
     when Numeric
       raise ArgumentError, "Division by zero" if other == 0
       return Power.from_kw(self.to_kw / other)
@@ -1146,6 +1152,181 @@ class Energy
   end
 end
 
+
+class Voltage
+  include Comparable
+  include ScalarLeftMultiplication
+
+  MV_TO_VOLTS = 0.001
+  KV_TO_VOLTS = 1000.0
+
+  private_class_method :new
+
+  def initialize(volts)
+    volts = volts.to_f
+    raise ArgumentError if volts.nan? || volts < 0 || volts.infinite?
+    @volts = volts
+  end
+
+  def self.from_volts(v)
+    return new(v)
+  end
+
+  def self.from_millivolts(v)
+    return new(v * MV_TO_VOLTS)
+  end
+
+  def self.from_kilovolts(v)
+    return new(v * KV_TO_VOLTS)
+  end
+
+  def to_volts
+    return @volts
+  end
+
+  def to_millivolts
+    return @volts / MV_TO_VOLTS
+  end
+
+  def to_kilovolts
+    return @volts / KV_TO_VOLTS
+  end
+
+  def <=>(other)
+    return nil unless other.is_a?(Voltage)
+    return self.to_volts <=> other.to_volts
+  end
+
+  def +(other)
+    case other
+    when Voltage
+      return Voltage.from_volts(self.to_volts + other.to_volts)
+    else
+      raise ArgumentError, "Unsupported type: #{other.class}"
+    end
+  end
+
+  def -(other)
+    case other
+    when Voltage
+      return Voltage.from_volts(self.to_volts - other.to_volts)
+    else
+      raise ArgumentError, "Unsupported type: #{other.class}"
+    end
+  end
+
+  def *(other)
+    case other
+    when Numeric
+      return Voltage.from_volts(self.to_volts * other)
+    when Current
+      return Power.from_kw(self.to_volts * other.to_amps / 1000.0)
+    else
+      raise ArgumentError, "Unsupported type: #{other.class}"
+    end
+  end
+
+  def /(other)
+    case other
+    when Voltage
+      raise ArgumentError, "Division by zero" if other.to_volts == 0
+      return self.to_volts / other.to_volts
+    when Numeric
+      raise ArgumentError, "Division by zero" if other == 0
+      return Voltage.from_volts(self.to_volts / other)
+    else
+      raise ArgumentError, "Unsupported type: #{other.class}"
+    end
+  end
+
+  def to_s
+    return "#{@volts} V"
+  end
+end
+
+
+
+class Current
+  include Comparable
+  include ScalarLeftMultiplication
+
+  MA_TO_AMPS = 0.001
+
+  private_class_method :new
+
+  def initialize(amps)
+    amps = amps.to_f
+    raise ArgumentError if amps.nan? || amps.infinite?
+    @amps = amps
+  end
+
+  def self.from_amps(v)
+    return new(v)
+  end
+
+  def self.from_milliamps(v)
+    return new(v * MA_TO_AMPS)
+  end
+
+  def to_amps
+    return @amps
+  end
+
+  def to_milliamps
+    return @amps / MA_TO_AMPS
+  end
+
+  def <=>(other)
+    return nil unless other.is_a?(Current)
+    return self.to_amps <=> other.to_amps
+  end
+
+  def +(other)
+    case other
+    when Current
+      return Current.from_amps(self.to_amps + other.to_amps)
+    else
+      raise ArgumentError, "Unsupported type: #{other.class}"
+    end
+  end
+
+  def -(other)
+    case other
+    when Current
+      return Current.from_amps(self.to_amps - other.to_amps)
+    else
+      raise ArgumentError, "Unsupported type: #{other.class}"
+    end
+  end
+
+  def *(other)
+    case other
+    when Numeric
+      return Current.from_amps(self.to_amps * other)
+    when Voltage
+      return Power.from_kw(other.to_volts * self.to_amps / 1000.0)
+    else
+      raise ArgumentError, "Unsupported type: #{other.class}"
+    end
+  end
+
+  def /(other)
+    case other
+    when Current
+      raise ArgumentError, "Division by zero" if other.to_amps == 0
+      return self.to_amps / other.to_amps
+    when Numeric
+      raise ArgumentError, "Division by zero" if other == 0
+      return Current.from_amps(self.to_amps / other)
+    else
+      raise ArgumentError, "Unsupported type: #{other.class}"
+    end
+  end
+
+  def to_s
+    return "#{@amps} A"
+  end
+end
 
 
 class Volume

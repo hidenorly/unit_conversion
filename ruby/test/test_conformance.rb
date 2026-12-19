@@ -102,6 +102,15 @@ DISPATCH = {
     'wh' => [->(v) { Energy.from_wh(v) }, ->(o) { o.to_wh }],
     'kwh' => [->(v) { Energy.from_kwh(v) }, ->(o) { o.to_kwh }],
   },
+  'Voltage' => {
+    'volts' => [->(v) { Voltage.from_volts(v) }, ->(o) { o.to_volts }],
+    'millivolts' => [->(v) { Voltage.from_millivolts(v) }, ->(o) { o.to_millivolts }],
+    'kilovolts' => [->(v) { Voltage.from_kilovolts(v) }, ->(o) { o.to_kilovolts }],
+  },
+  'Current' => {
+    'amps' => [->(v) { Current.from_amps(v) }, ->(o) { o.to_amps }],
+    'milliamps' => [->(v) { Current.from_milliamps(v) }, ->(o) { o.to_milliamps }],
+  },
   'Volume' => {
     'liters' => [->(v) { Volume.from_liters(v) }, ->(o) { o.to_liters }],
     'ml' => [->(v) { Volume.from_ml(v) }, ->(o) { o.to_ml }],
