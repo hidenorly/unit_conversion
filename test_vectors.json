@@ -1726,6 +1726,214 @@
   },
   {
    "kind": "convert",
+   "quantity": "Voltage",
+   "from": "volts",
+   "value": 0.0,
+   "to": "volts",
+   "expected": 0.0
+  },
+  {
+   "kind": "convert",
+   "quantity": "Voltage",
+   "from": "volts",
+   "value": 0.0,
+   "to": "millivolts",
+   "expected": 0.0
+  },
+  {
+   "kind": "convert",
+   "quantity": "Voltage",
+   "from": "volts",
+   "value": 0.0,
+   "to": "kilovolts",
+   "expected": 0.0
+  },
+  {
+   "kind": "convert",
+   "quantity": "Voltage",
+   "from": "volts",
+   "value": 1.0,
+   "to": "volts",
+   "expected": 1.0
+  },
+  {
+   "kind": "convert",
+   "quantity": "Voltage",
+   "from": "volts",
+   "value": 1.0,
+   "to": "millivolts",
+   "expected": 1000.0
+  },
+  {
+   "kind": "convert",
+   "quantity": "Voltage",
+   "from": "volts",
+   "value": 1.0,
+   "to": "kilovolts",
+   "expected": 0.001
+  },
+  {
+   "kind": "convert",
+   "quantity": "Voltage",
+   "from": "volts",
+   "value": 12.0,
+   "to": "volts",
+   "expected": 12.0
+  },
+  {
+   "kind": "convert",
+   "quantity": "Voltage",
+   "from": "volts",
+   "value": 12.0,
+   "to": "millivolts",
+   "expected": 12000.0
+  },
+  {
+   "kind": "convert",
+   "quantity": "Voltage",
+   "from": "volts",
+   "value": 12.0,
+   "to": "kilovolts",
+   "expected": 0.012
+  },
+  {
+   "kind": "convert",
+   "quantity": "Voltage",
+   "from": "volts",
+   "value": 400.0,
+   "to": "volts",
+   "expected": 400.0
+  },
+  {
+   "kind": "convert",
+   "quantity": "Voltage",
+   "from": "volts",
+   "value": 400.0,
+   "to": "millivolts",
+   "expected": 400000.0
+  },
+  {
+   "kind": "convert",
+   "quantity": "Voltage",
+   "from": "volts",
+   "value": 400.0,
+   "to": "kilovolts",
+   "expected": 0.4
+  },
+  {
+   "kind": "convert",
+   "quantity": "Voltage",
+   "from": "millivolts",
+   "value": 1.0,
+   "to": "volts",
+   "expected": 0.001
+  },
+  {
+   "kind": "convert",
+   "quantity": "Voltage",
+   "from": "millivolts",
+   "value": 12.5,
+   "to": "volts",
+   "expected": 0.0125
+  },
+  {
+   "kind": "convert",
+   "quantity": "Voltage",
+   "from": "kilovolts",
+   "value": 1.0,
+   "to": "volts",
+   "expected": 1000.0
+  },
+  {
+   "kind": "convert",
+   "quantity": "Voltage",
+   "from": "kilovolts",
+   "value": 12.5,
+   "to": "volts",
+   "expected": 12500.0
+  },
+  {
+   "kind": "convert",
+   "quantity": "Current",
+   "from": "amps",
+   "value": -10.0,
+   "to": "amps",
+   "expected": -10.0
+  },
+  {
+   "kind": "convert",
+   "quantity": "Current",
+   "from": "amps",
+   "value": -10.0,
+   "to": "milliamps",
+   "expected": -10000.0
+  },
+  {
+   "kind": "convert",
+   "quantity": "Current",
+   "from": "amps",
+   "value": 0.0,
+   "to": "amps",
+   "expected": 0.0
+  },
+  {
+   "kind": "convert",
+   "quantity": "Current",
+   "from": "amps",
+   "value": 0.0,
+   "to": "milliamps",
+   "expected": 0.0
+  },
+  {
+   "kind": "convert",
+   "quantity": "Current",
+   "from": "amps",
+   "value": 1.0,
+   "to": "amps",
+   "expected": 1.0
+  },
+  {
+   "kind": "convert",
+   "quantity": "Current",
+   "from": "amps",
+   "value": 1.0,
+   "to": "milliamps",
+   "expected": 1000.0
+  },
+  {
+   "kind": "convert",
+   "quantity": "Current",
+   "from": "amps",
+   "value": 100.0,
+   "to": "amps",
+   "expected": 100.0
+  },
+  {
+   "kind": "convert",
+   "quantity": "Current",
+   "from": "amps",
+   "value": 100.0,
+   "to": "milliamps",
+   "expected": 100000.0
+  },
+  {
+   "kind": "convert",
+   "quantity": "Current",
+   "from": "milliamps",
+   "value": 1.0,
+   "to": "amps",
+   "expected": 0.001
+  },
+  {
+   "kind": "convert",
+   "quantity": "Current",
+   "from": "milliamps",
+   "value": 12.5,
+   "to": "amps",
+   "expected": 0.0125
+  },
+  {
+   "kind": "convert",
    "quantity": "Volume",
    "from": "liters",
    "value": 0.0,
@@ -2144,6 +2352,13 @@
    "kind": "error",
    "quantity": "Energy",
    "from": "joules",
+   "value": "-1",
+   "error": "non_negative"
+  },
+  {
+   "kind": "error",
+   "quantity": "Voltage",
+   "from": "volts",
    "value": "-1",
    "error": "non_negative"
   },
@@ -2929,6 +3144,280 @@
    "rhs": {
     "quantity": "Time",
     "unit": "seconds",
+    "value": 0.0
+   },
+   "error": "division_by_zero"
+  },
+  {
+   "kind": "op",
+   "op": "add",
+   "lhs": {
+    "quantity": "Voltage",
+    "unit": "volts",
+    "value": 12.0
+   },
+   "rhs": {
+    "quantity": "Voltage",
+    "unit": "millivolts",
+    "value": 500.0
+   },
+   "expected_quantity": "Voltage",
+   "expected_unit": "volts",
+   "expected": 12.5
+  },
+  {
+   "kind": "op",
+   "op": "sub",
+   "lhs": {
+    "quantity": "Voltage",
+    "unit": "volts",
+    "value": 5.0
+   },
+   "rhs": {
+    "quantity": "Voltage",
+    "unit": "volts",
+    "value": 12.0
+   },
+   "error": "non_negative"
+  },
+  {
+   "kind": "op",
+   "op": "mul_scalar",
+   "lhs": {
+    "quantity": "Voltage",
+    "unit": "volts",
+    "value": 12.0
+   },
+   "rhs": 2,
+   "expected_quantity": "Voltage",
+   "expected_unit": "volts",
+   "expected": 24.0
+  },
+  {
+   "kind": "op",
+   "op": "div_scalar",
+   "lhs": {
+    "quantity": "Voltage",
+    "unit": "volts",
+    "value": 12.0
+   },
+   "rhs": 4,
+   "expected_quantity": "Voltage",
+   "expected_unit": "volts",
+   "expected": 3.0
+  },
+  {
+   "kind": "op",
+   "op": "div_scalar",
+   "lhs": {
+    "quantity": "Voltage",
+    "unit": "volts",
+    "value": 12.0
+   },
+   "rhs": 0,
+   "error": "division_by_zero"
+  },
+  {
+   "kind": "op",
+   "op": "div",
+   "lhs": {
+    "quantity": "Voltage",
+    "unit": "volts",
+    "value": 400.0
+   },
+   "rhs": {
+    "quantity": "Voltage",
+    "unit": "volts",
+    "value": 12.0
+   },
+   "expected_quantity": "scalar",
+   "expected": 33.333333333333336
+  },
+  {
+   "kind": "op",
+   "op": "add",
+   "lhs": {
+    "quantity": "Current",
+    "unit": "amps",
+    "value": 10.0
+   },
+   "rhs": {
+    "quantity": "Current",
+    "unit": "amps",
+    "value": -2.5
+   },
+   "expected_quantity": "Current",
+   "expected_unit": "amps",
+   "expected": 7.5
+  },
+  {
+   "kind": "op",
+   "op": "sub",
+   "lhs": {
+    "quantity": "Current",
+    "unit": "amps",
+    "value": 5.0
+   },
+   "rhs": {
+    "quantity": "Current",
+    "unit": "amps",
+    "value": 8.0
+   },
+   "expected_quantity": "Current",
+   "expected_unit": "amps",
+   "expected": -3.0
+  },
+  {
+   "kind": "op",
+   "op": "mul_scalar",
+   "lhs": {
+    "quantity": "Current",
+    "unit": "amps",
+    "value": -2.0
+   },
+   "rhs": 3,
+   "expected_quantity": "Current",
+   "expected_unit": "amps",
+   "expected": -6.0
+  },
+  {
+   "kind": "op",
+   "op": "div_scalar",
+   "lhs": {
+    "quantity": "Current",
+    "unit": "amps",
+    "value": 10.0
+   },
+   "rhs": 4,
+   "expected_quantity": "Current",
+   "expected_unit": "amps",
+   "expected": 2.5
+  },
+  {
+   "kind": "op",
+   "op": "div",
+   "lhs": {
+    "quantity": "Current",
+    "unit": "amps",
+    "value": 10.0
+   },
+   "rhs": {
+    "quantity": "Current",
+    "unit": "amps",
+    "value": 4.0
+   },
+   "expected_quantity": "scalar",
+   "expected": 2.5
+  },
+  {
+   "kind": "op",
+   "op": "mul",
+   "lhs": {
+    "quantity": "Voltage",
+    "unit": "volts",
+    "value": 400.0
+   },
+   "rhs": {
+    "quantity": "Current",
+    "unit": "amps",
+    "value": 50.0
+   },
+   "expected_quantity": "Power",
+   "expected_unit": "kw",
+   "expected": 20.0
+  },
+  {
+   "kind": "op",
+   "op": "mul",
+   "lhs": {
+    "quantity": "Current",
+    "unit": "amps",
+    "value": 50.0
+   },
+   "rhs": {
+    "quantity": "Voltage",
+    "unit": "volts",
+    "value": 400.0
+   },
+   "expected_quantity": "Power",
+   "expected_unit": "kw",
+   "expected": 20.0
+  },
+  {
+   "kind": "op",
+   "op": "div",
+   "lhs": {
+    "quantity": "Power",
+    "unit": "kw",
+    "value": 20.0
+   },
+   "rhs": {
+    "quantity": "Voltage",
+    "unit": "volts",
+    "value": 400.0
+   },
+   "expected_quantity": "Current",
+   "expected_unit": "amps",
+   "expected": 50.0
+  },
+  {
+   "kind": "op",
+   "op": "div",
+   "lhs": {
+    "quantity": "Power",
+    "unit": "kw",
+    "value": 20.0
+   },
+   "rhs": {
+    "quantity": "Current",
+    "unit": "amps",
+    "value": 50.0
+   },
+   "expected_quantity": "Voltage",
+   "expected_unit": "volts",
+   "expected": 400.0
+  },
+  {
+   "kind": "op",
+   "op": "mul",
+   "lhs": {
+    "quantity": "Voltage",
+    "unit": "volts",
+    "value": 400.0
+   },
+   "rhs": {
+    "quantity": "Current",
+    "unit": "amps",
+    "value": -10.0
+   },
+   "error": "non_negative"
+  },
+  {
+   "kind": "op",
+   "op": "div",
+   "lhs": {
+    "quantity": "Power",
+    "unit": "kw",
+    "value": 20.0
+   },
+   "rhs": {
+    "quantity": "Voltage",
+    "unit": "volts",
+    "value": 0.0
+   },
+   "error": "division_by_zero"
+  },
+  {
+   "kind": "op",
+   "op": "div",
+   "lhs": {
+    "quantity": "Power",
+    "unit": "kw",
+    "value": 20.0
+   },
+   "rhs": {
+    "quantity": "Current",
+    "unit": "amps",
     "value": 0.0
    },
    "error": "division_by_zero"

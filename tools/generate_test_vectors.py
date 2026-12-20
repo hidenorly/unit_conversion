@@ -138,6 +138,15 @@ UNITS = {
         "wh": lin("3600"),
         "kwh": lin("3600000"),
     },
+    "Voltage": {
+        "volts": lin("1"),
+        "millivolts": lin("0.001"),
+        "kilovolts": lin("1000"),
+    },
+    "Current": {
+        "amps": lin("1"),
+        "milliamps": lin("0.001"),
+    },
     "Volume": {
         "liters": lin("1"),
         "ml": div_by("1000"),
@@ -158,9 +167,9 @@ BASE_UNIT = {q: next(iter(u)) for q, u in UNITS.items()}
 
 # Sign policy categories (see README "Sign policy")
 NON_NEGATIVE = ["Speed", "Mass", "Distance", "Pressure", "Power",
-                "Torque", "Volume", "Time", "Energy"]
+                "Torque", "Volume", "Time", "Energy", "Voltage"]
 MUST_BE_POSITIVE = ["Efficiency", "EvEfficiency"]
-SIGNED = ["Acceleration", "Angle"]
+SIGNED = ["Acceleration", "Angle", "Current"]
 
 # Sample values per quantity, expressed in its base unit.
 BASE_SAMPLES = {
@@ -175,6 +184,8 @@ BASE_SAMPLES = {
     "Efficiency": ["1", "10", "15.5", "25"],
     "EvEfficiency": ["1", "5", "6.5", "8"],
     "Energy": ["0", "1", "3600", "3600000"],
+    "Voltage": ["0", "1", "12", "400"],
+    "Current": ["-10", "0", "1", "100"],
     "Volume": ["0", "1", "4.54609", "50"],
     "Time": ["0", "1", "90", "3600"],
     "Acceleration": ["0", "1", "-9.8", "9.80665"],
@@ -336,6 +347,32 @@ add_op("div", qty(DI, "km", "65"), qty("EvEfficiency", "km_per_kwh", "6.5"),
 add_op("div", qty(DI, "km", "65"), qty(E, "kwh", "10"),
        "EvEfficiency", "km_per_kwh", "6.5")
 add_op("div", qty(E, "kwh", "10"), qty(T, "seconds", "0"),
+       error="division_by_zero")
+
+# Voltage / Current: same-quantity ops, scalar ops, and the dimensional
+# links Voltage x Current = Power, Power / Voltage = Current,
+# Power / Current = Voltage.  Current is signed (charge/discharge);
+# Power is non-negative, so a negative product is an error.
+V, C = "Voltage", "Current"
+add_op("add", qty(V, "volts", "12"), qty(V, "millivolts", "500"), V, "volts", "12.5")
+add_op("sub", qty(V, "volts", "5"), qty(V, "volts", "12"), error="non_negative")
+add_op("mul_scalar", qty(V, "volts", "12"), 2, V, "volts", "24")
+add_op("div_scalar", qty(V, "volts", "12"), 4, V, "volts", "3")
+add_op("div_scalar", qty(V, "volts", "12"), 0, error="division_by_zero")
+add_ratio(qty(V, "volts", "400"), qty(V, "volts", "12"))
+add_op("add", qty(C, "amps", "10"), qty(C, "amps", "-2.5"), C, "amps", "7.5")
+add_op("sub", qty(C, "amps", "5"), qty(C, "amps", "8"), C, "amps", "-3")
+add_op("mul_scalar", qty(C, "amps", "-2"), 3, C, "amps", "-6")
+add_op("div_scalar", qty(C, "amps", "10"), 4, C, "amps", "2.5")
+add_ratio(qty(C, "amps", "10"), qty(C, "amps", "4"))
+add_op("mul", qty(V, "volts", "400"), qty(C, "amps", "50"), "Power", "kw", "20")
+add_op("mul", qty(C, "amps", "50"), qty(V, "volts", "400"), "Power", "kw", "20")
+add_op("div", qty("Power", "kw", "20"), qty(V, "volts", "400"), C, "amps", "50")
+add_op("div", qty("Power", "kw", "20"), qty(C, "amps", "50"), V, "volts", "400")
+add_op("mul", qty(V, "volts", "400"), qty(C, "amps", "-10"), error="non_negative")
+add_op("div", qty("Power", "kw", "20"), qty(V, "volts", "0"),
+       error="division_by_zero")
+add_op("div", qty("Power", "kw", "20"), qty(C, "amps", "0"),
        error="division_by_zero")
 
 # ---------------------------------------------------------------------------
