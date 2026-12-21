@@ -234,9 +234,6 @@ private:
         if (!std::isfinite(kw)) {
             throw std::invalid_argument("Power must be finite");
         }
-        if (kw < 0.0) {
-            throw std::invalid_argument("Power must be non-negative");
-        }        
     }
 
 public:
@@ -271,9 +268,6 @@ private:
         if (!std::isfinite(nm)){
             throw std::invalid_argument("Torque must be finite");
         }
-        if (nm < 0.0) {
-            throw std::invalid_argument("Torque must be non-negative");
-        }        
     }
 
 public:
