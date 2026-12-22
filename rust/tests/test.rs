@@ -652,9 +652,8 @@ mod tests {
     }
 
     #[test]
-    #[should_panic]
-    fn test_power_conversion_neg_guard() {
-        Power::from_kw(-0.1);
+    fn test_power_negative_value() {
+        assert!((Power::from_kw(-0.1).to_kw() - (-0.1)).abs() < 1e-9);
     }
 
     #[test]
@@ -684,9 +683,9 @@ mod tests {
     }
 
     #[test]
-    #[should_panic]
     fn test_power_sub_negative() {
-        let _ = Power::from_kw(25.0) - Power::from_kw(50.0);
+        let p = Power::from_kw(25.0) - Power::from_kw(50.0);
+        assert!((p.to_kw() - (-25.0)).abs() < 1e-9);
     }
 
     #[test]
@@ -722,16 +721,16 @@ mod tests {
     }
 
     #[test]
-    #[should_panic]
     fn test_power_scalar_negative() {
-        let _ = Power::from_kw(100.0) * -1.0;
+        let p = Power::from_kw(100.0) * -1.0;
+        assert!((p.to_kw() - (-100.0)).abs() < 1e-9);
     }
 
     #[test]
-    #[should_panic]
     fn test_power_compound_scalar_negative() {
         let mut p = Power::from_kw(100.0);
         p *= -1.0;
+        assert!((p.to_kw() - (-100.0)).abs() < 1e-9);
     }
 
     #[test]
@@ -834,9 +833,8 @@ mod tests {
     }
 
     #[test]
-    #[should_panic]
     fn test_torque_negative_value() {
-        Torque::from_nm(-1.0);
+        assert!((Torque::from_nm(-1.0).to_nm() - (-1.0)).abs() < 1e-9);
     }
 
     #[test]
@@ -848,9 +846,9 @@ mod tests {
     }
 
     #[test]
-    #[should_panic]
     fn test_torque_sub_negative() {
-        let _ = Torque::from_nm(25.0) - Torque::from_nm(50.0);
+        let t = Torque::from_nm(25.0) - Torque::from_nm(50.0);
+        assert!((t.to_nm() - (-25.0)).abs() < 1e-9);
     }
 
     #[test]
@@ -886,16 +884,16 @@ mod tests {
     }
 
     #[test]
-    #[should_panic]
     fn test_torque_scalar_negative() {
-        let _ = Torque::from_nm(100.0) * -1.0;
+        let t = Torque::from_nm(100.0) * -1.0;
+        assert!((t.to_nm() - (-100.0)).abs() < 1e-9);
     }
 
     #[test]
-    #[should_panic]
     fn test_torque_compound_scalar_negative() {
         let mut t = Torque::from_nm(100.0);
         t *= -1.0;
+        assert!((t.to_nm() - (-100.0)).abs() < 1e-9);
     }
 
     #[test]
@@ -1849,8 +1847,6 @@ mod tests {
         assert!(catch_unwind(|| Mass::from_kg(-1.0)).is_err());
         assert!(catch_unwind(|| Distance::from_meters(-1.0)).is_err());
         assert!(catch_unwind(|| Pressure::from_kpa(-1.0)).is_err());
-        assert!(catch_unwind(|| Power::from_kw(-1.0)).is_err());
-        assert!(catch_unwind(|| Torque::from_nm(-1.0)).is_err());
         assert!(catch_unwind(|| Volume::from_liters(-1.0)).is_err());
         assert!(catch_unwind(|| Time::from_seconds(-1.0)).is_err());
         // Zero and -0.0 are allowed.
@@ -1866,6 +1862,8 @@ mod tests {
         // Signed quantities allow negative values.
         assert!((Acceleration::from_ms2(-9.8).to_ms2() - (-9.8)).abs() < 1e-9);
         assert!((Angle::from_degrees(-90.0).to_degrees() - (-90.0)).abs() < 1e-9);
+        assert!((Power::from_kw(-1.0).to_kw() - (-1.0)).abs() < 1e-9);
+        assert!((Torque::from_nm(-1.0).to_nm() - (-1.0)).abs() < 1e-9);
         // Arithmetic results follow the same policy.
         assert!(catch_unwind(|| Speed::from_ms(10.0) - Speed::from_ms(20.0)).is_err());
         assert!(((Acceleration::from_ms2(5.0) - Acceleration::from_ms2(10.0)).to_ms2() - (-5.0)).abs() < 1e-9);

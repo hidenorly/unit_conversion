@@ -16,10 +16,10 @@
 
 // Sign policy (identical in all language implementations, not configurable;
 // see README "Sign policy"):
-//   Non-negative (>= 0): Speed, Mass, Distance, Pressure, Power, Torque, Volume, Time, Energy, Voltage
+//   Non-negative (>= 0): Speed, Mass, Distance, Pressure, Volume, Time, Energy, Voltage
 //   Strictly positive (> 0): Efficiency, EvEfficiency
 //   Lower-bounded: Temperature >= -273.15 C (absolute zero)
-//   Signed (finite only): Acceleration, Angle, Current
+//   Signed (finite only): Acceleration, Angle, Power, Torque, Current
 
 // --- Speed
 
@@ -249,8 +249,8 @@ impl Power {
     const HP_TO_KW: f64 = 0.7456998715822702;
 
     fn new(v: f64) -> Self {
-        if v.is_nan() || v < 0.0 || v.is_infinite() {
-            panic!("Power must be a non-negative finite number");
+        if v.is_nan() || v.is_infinite() {
+            panic!("Power must be a finite number");
         }
         Self { kw: v }
     }
@@ -285,7 +285,7 @@ impl Torque {
     const LBFT_TO_NM: f64 = 1.3558179483314003;
 
     fn new(nm: f64) -> Self {
-        if nm.is_nan() || nm < 0.0 || nm.is_infinite() { panic!("Invalid torque"); }
+        if nm.is_nan() || nm.is_infinite() { panic!("Invalid torque"); }
         Self { nm }
     }
 
