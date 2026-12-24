@@ -557,15 +557,15 @@ void main() {
       
       expect(() => Power.fromKw(double.nan), throwsArgumentError);
       expect(() => Power.fromKw(double.infinity), throwsArgumentError);
-      expect(() => Power.fromKw(-5.0), throwsArgumentError);
+      expect(Power.fromKw(-5.0).toKw, closeTo(-5.0, 1e-9));
 
       expect(() => Power.fromPs(double.nan), throwsArgumentError);
       expect(() => Power.fromPs(double.infinity), throwsArgumentError);
-      expect(() => Power.fromPs(-5.0), throwsArgumentError);
+      expect(Power.fromPs(-5.0).toKw, lessThan(0.0));
 
       expect(() => Power.fromHp(double.nan), throwsArgumentError);
       expect(() => Power.fromHp(double.infinity), throwsArgumentError);
-      expect(() => Power.fromHp(-5.0), throwsArgumentError);
+      expect(Power.fromHp(-5.0).toKw, lessThan(0.0));
     });
 
     test('Power Comparison and Operators', () {
@@ -657,7 +657,7 @@ void main() {
     test('Torque guards,', () {
       expect(() => Torque.fromNm(double.nan), throwsArgumentError);
       expect(() => Torque.fromKgfm(double.infinity), throwsArgumentError);
-      expect(() => Torque.fromLbft(-5.0), throwsArgumentError);
+      expect(Torque.fromLbft(-5.0).toNm, lessThan(0.0));
     });
 
     test('Torque Comparison and Operators', () {
@@ -1460,8 +1460,6 @@ void main() {
       expect(() => Mass.fromKg(-1.0), throwsArgumentError);
       expect(() => Distance.fromMeters(-1.0), throwsArgumentError);
       expect(() => Pressure.fromKpa(-1.0), throwsArgumentError);
-      expect(() => Power.fromKw(-1.0), throwsArgumentError);
-      expect(() => Torque.fromNm(-1.0), throwsArgumentError);
       expect(() => Volume.fromLiters(-1.0), throwsArgumentError);
       expect(() => Time.fromSeconds(-1.0), throwsArgumentError);
       expect(Speed.fromMs(-0.0).toMs, 0.0);
@@ -1482,6 +1480,8 @@ void main() {
     test('signed quantities allow negative', () {
       expect(Acceleration.fromMs2(-9.8).toMs2, closeTo(-9.8, 1e-9));
       expect(Angle.fromDegrees(-90.0).toDegrees, closeTo(-90.0, 1e-9));
+      expect(Power.fromKw(-1.0).toKw, closeTo(-1.0, 1e-9));
+      expect(Torque.fromNm(-1.0).toNm, closeTo(-1.0, 1e-9));
     });
 
     test('arithmetic results follow the same policy', () {

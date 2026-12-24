@@ -312,6 +312,12 @@ Object applyOp(Map<String, dynamic> c) {
     if (lhs is Current && rhs is Current) {
       return op == 'add' ? lhs + rhs : lhs - rhs;
     }
+    if (lhs is Power && rhs is Power) {
+      return op == 'add' ? lhs + rhs : lhs - rhs;
+    }
+    if (lhs is Torque && rhs is Torque) {
+      return op == 'add' ? lhs + rhs : lhs - rhs;
+    }
     throw ArgumentError('add/sub unsupported: ${lhs.runtimeType}, ${rhs.runtimeType}');
   }
   if (op == 'mul') {
