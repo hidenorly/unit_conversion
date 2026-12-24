@@ -542,12 +542,12 @@ public class UnitConversionTests
     [Fact]
     public void TestPowerExceptionsAndComparisons()
     {
-        Assert.Throws<ArgumentException>(() => Power.FromKw(-1.0));
+        Assert.Equal(-1.0, Power.FromKw(-1.0).ToKw(), 1e-9);
         Assert.Throws<ArgumentException>(() => Power.FromKw(double.NaN));
         Assert.Throws<ArgumentException>(() => Power.FromKw(double.PositiveInfinity));
 
-        Assert.Throws<ArgumentException>(() => Power.FromPs(-1.0));
-        Assert.Throws<ArgumentException>(() => Power.FromHp(-1.0));
+        Assert.True(Power.FromPs(-1.0).ToKw() < 0.0);
+        Assert.True(Power.FromHp(-1.0).ToKw() < 0.0);
 
         var ex = Record.Exception(() => Power.FromKw(0.0));
         Assert.Null(ex);
@@ -636,7 +636,7 @@ public class UnitConversionTests
     [Fact]
     public void TestTorqueExceptionsAndComparisons()
     {
-        Assert.Throws<ArgumentException>(() => Torque.FromNm(-1.0));
+        Assert.Equal(-1.0, Torque.FromNm(-1.0).ToNm(), 1e-9);
         Assert.Throws<ArgumentException>(() => Torque.FromNm(double.NaN));
         Assert.Throws<ArgumentException>(() => Torque.FromNm(double.PositiveInfinity));
 
@@ -1466,8 +1466,6 @@ public class UnitConversionTests
         Assert.Throws<ArgumentException>(() => Mass.FromKg(-1.0));
         Assert.Throws<ArgumentException>(() => Distance.FromMeters(-1.0));
         Assert.Throws<ArgumentException>(() => Pressure.FromKpa(-1.0));
-        Assert.Throws<ArgumentException>(() => Power.FromKw(-1.0));
-        Assert.Throws<ArgumentException>(() => Torque.FromNm(-1.0));
         Assert.Throws<ArgumentException>(() => Volume.FromLiters(-1.0));
         Assert.Throws<ArgumentException>(() => Time.FromSeconds(-1.0));
         // Zero and -0.0 are allowed.
@@ -1483,6 +1481,8 @@ public class UnitConversionTests
         // Signed quantities allow negative values.
         Assert.Equal(-9.8, Acceleration.FromMs2(-9.8).ToMs2(), 1e-9);
         Assert.Equal(-90.0, Angle.FromDegrees(-90.0).ToDegrees(), 1e-9);
+        Assert.Equal(-1.0, Power.FromKw(-1.0).ToKw(), 1e-9);
+        Assert.Equal(-1.0, Torque.FromNm(-1.0).ToNm(), 1e-9);
         // Arithmetic results follow the same policy.
         Assert.Throws<ArgumentException>(() => Speed.FromMs(10.0) - Speed.FromMs(20.0));
         Assert.Equal(-5.0, (Acceleration.FromMs2(5.0) - Acceleration.FromMs2(10.0)).ToMs2(), 1e-9);

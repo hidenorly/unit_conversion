@@ -16,10 +16,10 @@
 
 // Sign policy (identical in all language implementations, not configurable;
 // see README "Sign policy"):
-//   Non-negative (>= 0): Speed, Mass, Distance, Pressure, Power, Torque, Volume, Time, Energy, Voltage
+//   Non-negative (>= 0): Speed, Mass, Distance, Pressure, Volume, Time, Energy, Voltage
 //   Strictly positive (> 0): Efficiency, EvEfficiency
 //   Lower-bounded: Temperature >= -273.15 C (absolute zero)
-//   Signed (finite only): Acceleration, Angle, Current
+//   Signed (finite only): Acceleration, Angle, Power, Torque, Current
 
 using System;
 
@@ -356,8 +356,8 @@ namespace UnitConversion
 
         private Power(double kw)
         {
-            if (double.IsNaN(kw) || double.IsInfinity(kw) || kw < 0.0)
-                throw new ArgumentException("Power must be a valid non-negative number");
+            if (double.IsNaN(kw) || double.IsInfinity(kw))
+                throw new ArgumentException("Power must be a valid finite number");
             m_kw = kw;
         }
 
@@ -431,8 +431,8 @@ namespace UnitConversion
 
         private Torque(double nm)
         {
-            if (double.IsNaN(nm) || double.IsInfinity(nm) || nm < 0.0)
-                throw new ArgumentException("Torque must be a valid non-negative number");
+            if (double.IsNaN(nm) || double.IsInfinity(nm))
+                throw new ArgumentException("Torque must be a valid finite number");
             m_nm = nm;
         }
 
