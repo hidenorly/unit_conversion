@@ -16,10 +16,10 @@
 
 -- Sign policy (identical in all language implementations, not configurable;
 -- see README "Sign policy"):
---   Non-negative (>= 0): Speed, Mass, Distance, Pressure, Power, Torque, Volume, Time, Energy, Voltage
+--   Non-negative (>= 0): Speed, Mass, Distance, Pressure, Volume, Time, Energy, Voltage
 --   Strictly positive (> 0): Efficiency, EvEfficiency
 --   Lower-bounded: Temperature >= -273.15 C (absolute zero)
---   Signed (finite only): Acceleration, Angle, Current
+--   Signed (finite only): Acceleration, Angle, Power, Torque, Current
 
 local M = {}
 M.VERSION = "1.0.0"
@@ -342,7 +342,6 @@ function M.Pressure:toPsi() return self.val / 6.894757293168361 end
 M.Power = setup_meta(create_class("Power"))
 function M.Power.fromKw(v)
     check(v, "Power")
-    if v < 0 then error("Power must be non-negative") end
     return setmetatable({val = v}, M.Power)
 end
 function M.Power.fromPs(v) return M.Power.fromKw(v * 0.73549875) end
@@ -387,7 +386,6 @@ end
 M.Torque = setup_meta(create_class("Torque"))
 function M.Torque.fromNm(v)
     check(v, "Torque")
-    if v < 0 then error("Torque must be non-negative") end
     return setmetatable({val = v}, M.Torque)
 end
 function M.Torque.fromKgfm(v) return M.Torque.fromNm(v * 9.80665) end
