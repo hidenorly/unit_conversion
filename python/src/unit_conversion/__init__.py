@@ -16,10 +16,10 @@
 
 # Sign policy (identical in all language implementations, not configurable;
 # see README "Sign policy"):
-#   Non-negative (>= 0): Speed, Mass, Distance, Pressure, Power, Torque, Volume, Time, Energy, Voltage
+#   Non-negative (>= 0): Speed, Mass, Distance, Pressure, Volume, Time, Energy, Voltage
 #   Strictly positive (> 0): Efficiency, EvEfficiency
 #   Lower-bounded: Temperature >= -273.15 C (absolute zero)
-#   Signed (finite only): Acceleration, Angle, Current
+#   Signed (finite only): Acceleration, Angle, Power, Torque, Current
 
 import math
 from functools import total_ordering
@@ -522,8 +522,8 @@ class Power:
     _HP_TO_KW = 0.7456998715822702
 
     def __init__(self, kw: float):
-        if math.isnan(kw) or kw < 0 or math.isinf(kw):
-            raise ValueError(f"Power must be a non-negative finite number: {kw}")
+        if math.isnan(kw) or math.isinf(kw):
+            raise ValueError(f"Power must be a finite number: {kw}")
         self._kw = kw
 
     @classmethod
@@ -622,8 +622,8 @@ class Torque:
     _LBFT_TO_NM = 1.3558179483314003
 
     def __init__(self, nm: float):
-        if math.isnan(nm) or nm < 0 or math.isinf(nm): 
-            raise ValueError("Torque must be a non-negative finite number")
+        if math.isnan(nm) or math.isinf(nm): 
+            raise ValueError("Torque must be a finite number")
         self._nm = nm
 
     @classmethod

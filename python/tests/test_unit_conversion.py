@@ -388,8 +388,7 @@ class TestPower(unittest.TestCase):
         with self.assertRaises(ValueError):
             Power.from_hp(float('nan'))
 
-        with self.assertRaises(ValueError):
-            Power.from_kw(-0.00001)
+        self.assertAlmostEqual(Power.from_kw(-0.00001).to_kw, -0.00001, places=9)
 
         with self.assertRaises(ValueError):
             Power.from_kw(float('inf'))
@@ -404,10 +403,8 @@ class TestPower(unittest.TestCase):
             Power.from_ps(float('-inf'))
         with self.assertRaises(ValueError):
             Power.from_hp(float('-inf'))
-        with self.assertRaises(ValueError):
-            Power.from_ps(-1.0)
-        with self.assertRaises(ValueError):
-            Power.from_hp(-1.0)
+        self.assertLess(Power.from_ps(-1.0).to_kw, 0.0)
+        self.assertLess(Power.from_hp(-1.0).to_kw, 0.0)
 
 
 class TestTorque(unittest.TestCase):
@@ -457,8 +454,7 @@ class TestTorque(unittest.TestCase):
     def test_guards(self):
         with self.assertRaises(ValueError):
             Torque.from_nm(float('nan'))
-        with self.assertRaises(ValueError):
-            Torque.from_nm(-1.0)
+        self.assertAlmostEqual(Torque.from_nm(-1.0).to_nm, -1.0, places=9)
         with self.assertRaises(ValueError):
             Torque.from_kgfm(float('nan'))
         with self.assertRaises(ValueError):
@@ -477,10 +473,8 @@ class TestTorque(unittest.TestCase):
             Torque.from_kgfm(float('-inf'))
         with self.assertRaises(ValueError):
             Torque.from_lbft(float('-inf'))
-        with self.assertRaises(ValueError):
-            Torque.from_kgfm(-1.0)
-        with self.assertRaises(ValueError):
-            Torque.from_lbft(-1.0)
+        self.assertLess(Torque.from_kgfm(-1.0).to_nm, 0.0)
+        self.assertLess(Torque.from_lbft(-1.0).to_nm, 0.0)
 
 
 class TestAngle(unittest.TestCase):
@@ -1147,8 +1141,7 @@ class TestSignPolicy(unittest.TestCase):
 
     def test_non_negative_quantities_reject_negative(self):
         for make in (Speed.from_ms, Mass.from_kg, Distance.from_meters,
-                     Pressure.from_kpa, Power.from_kw, Torque.from_nm,
-                     Volume.from_liters, Time.from_seconds):
+                     Pressure.from_kpa, Volume.from_liters, Time.from_seconds):
             with self.assertRaises(ValueError):
                 make(-1.0)
         # Zero and -0.0 are allowed.
@@ -1177,6 +1170,8 @@ class TestSignPolicy(unittest.TestCase):
     def test_signed_quantities_allow_negative(self):
         self.assertAlmostEqual(Acceleration.from_ms2(-9.8).to_ms2, -9.8, places=9)
         self.assertAlmostEqual(Angle.from_degrees(-90.0).to_degrees, -90.0, places=9)
+        self.assertAlmostEqual(Power.from_kw(-1.0).to_kw, -1.0, places=9)
+        self.assertAlmostEqual(Torque.from_nm(-1.0).to_nm, -1.0, places=9)
 
     def test_arithmetic_results_follow_same_policy(self):
         with self.assertRaises(ValueError):
